@@ -47,7 +47,10 @@ class HistoryController extends Controller
             $ordersQuery->where('payment_method', $paymentMethod);
         }
 
-        $orders = $ordersQuery->latest()->paginate(15)->withQueryString();
+        $orders = $ordersQuery->orderBy('created_at', 'asc')
+            ->orderBy('order_number', 'asc')
+            ->paginate(15)
+            ->withQueryString();
 
         return view('history.index', compact(
             'orders',

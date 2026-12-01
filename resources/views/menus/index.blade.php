@@ -3,14 +3,16 @@
 @section('title', 'Daftar Menu')
 
 @section('page_title', 'Daftar Menu')
-@section('page_subtitle', 'Kelola harga, ketersediaan, dan varian menu')
+@section('page_subtitle', auth()->user()?->role === 'admin' ? 'Kelola harga, ketersediaan, dan varian menu' : 'Pantau daftar produk dan perbarui status ketersediaan stok menu')
 
 @section('header_actions')
+    @if(auth()->user()?->role === 'admin')
     <a href="{{ route('menus.create') }}"
        class="inline-flex items-center gap-2 bg-[#3D231D] hover:bg-[#2A1713] text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-all duration-200 active:scale-95">
         <i class="fa-solid fa-plus text-xs"></i>
         <span>Tambah Menu</span>
     </a>
+    @endif
 @endsection
 
 @section('content')
@@ -152,11 +154,13 @@
             <i class="fa-solid fa-book-open text-[#D9A05B] text-2xl"></i>
         </div>
         <p class="text-[#3D231D] font-semibold text-base mb-1">Belum ada menu</p>
-        <p class="text-[#8A7A75] text-sm mb-5">Tambahkan produk pertama ke katalog kafe.</p>
+        <p class="text-[#8A7A75] text-sm mb-5">{{ auth()->user()?->role === 'admin' ? 'Tambahkan produk pertama ke katalog kafe.' : 'Belum ada produk yang terdaftar pada katalog kafe.' }}</p>
+        @if(auth()->user()?->role === 'admin')
         <a href="{{ route('menus.create') }}"
            class="inline-flex items-center gap-2 bg-[#3D231D] hover:bg-[#2A1713] text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all">
             <i class="fa-solid fa-plus text-xs"></i> Tambah Menu
         </a>
+        @endif
     </div>
 @else
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
@@ -279,35 +283,45 @@
 
             {{-- ── TOMBOL AKSI ── --}}
             <div class="mt-auto px-4 pb-4 pt-3 border-t border-[#F5EDE3] mt-3">
-                {{-- Baris 1: Ubah & Hapus --}}
-                <div class="flex items-center gap-2 mb-2">
-                    <a href="{{ route('menus.edit', $menu) }}"
-                       class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#FAF6F0] hover:bg-[#3D231D] hover:text-white border border-[#EADBCE] hover:border-[#3D231D] text-[#3D231D] px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200">
-                        <i class="fa-solid fa-pen text-[10px]"></i>
-                        Ubah
+                @if(auth()->user()?->role === 'admin')
+                    {{-- Baris 1: Ubah & Hapus (Khusus Admin) --}}
+                    <div class="flex items-center gap-2 mb-2">
+                        <a href="{{ route('menus.edit', $menu) }}"
+                           class="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#FAF6F0] hover:bg-[#3D231D] hover:text-white border border-[#EADBCE] hover:border-[#3D231D] text-[#3D231D] px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200">
+                            <i class="fa-solid fa-pen text-[10px]"></i>
+                            Ubah
+                        </a>
+
+                        <form method="POST" action="{{ route('menus.destroy', $menu) }}"
+                              onsubmit="return confirm('Hapus menu \'{{ addslashes($menu->name) }}\'? Tindakan ini tidak bisa dibatalkan.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit"
+                                    class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-rose-50 border border-[#EADBCE] hover:border-rose-200 text-rose-500 hover:text-rose-700 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200">
+                                <i class="fa-solid fa-trash-can text-[10px]"></i>
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+
+                    {{-- Baris 2: Kelola Varian (Khusus Admin) --}}
+                    <a href="{{ route('menus.edit', $menu) }}#variants-section"
+                       class="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#D9A05B] to-[#C88A42] hover:brightness-105 text-white px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm">
+                        <i class="fa-solid fa-sliders text-[10px]"></i>
+                        Kelola Varian
+                        @if($menu->variants->count() > 0)
+                            <span class="ml-auto bg-white/25 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $menu->variants->count() }}</span>
+                        @endif
                     </a>
-
-                    <form method="POST" action="{{ route('menus.destroy', $menu) }}"
-                          onsubmit="return confirm('Hapus menu \'{{ addslashes($menu->name) }}\'? Tindakan ini tidak bisa dibatalkan.')">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit"
-                                class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-rose-50 border border-[#EADBCE] hover:border-rose-200 text-rose-500 hover:text-rose-700 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200">
-                            <i class="fa-solid fa-trash-can text-[10px]"></i>
-                            Hapus
-                        </button>
-                    </form>
-                </div>
-
-                {{-- Baris 2: Kelola Varian --}}
-                <a href="{{ route('menus.edit', $menu) }}#variants-section"
-                   class="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#D9A05B] to-[#C88A42] hover:brightness-105 text-white px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shadow-sm">
-                    <i class="fa-solid fa-sliders text-[10px]"></i>
-                    Kelola Varian
-                    @if($menu->variants->count() > 0)
-                        <span class="ml-auto bg-white/25 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $menu->variants->count() }}</span>
-                    @endif
-                </a>
+                @else
+                    {{-- Aksi Kasir: Hanya memperbarui status ketersediaan (Habis / Tersedia) --}}
+                    <button type="button"
+                            onclick="toggleAvail({{ $menu->id }}, this)"
+                            class="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 shadow-xs cursor-pointer active:scale-95 {{ $menu->is_available ? 'bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600' : 'bg-emerald-600 hover:bg-emerald-700 text-white' }}">
+                        <i class="fa-solid {{ $menu->is_available ? 'fa-eye-slash' : 'fa-circle-check' }} text-xs"></i>
+                        <span>{{ $menu->is_available ? 'Tandai Habis' : 'Tandai Tersedia' }}</span>
+                    </button>
+                @endif
             </div>
         </div>
         @endforeach

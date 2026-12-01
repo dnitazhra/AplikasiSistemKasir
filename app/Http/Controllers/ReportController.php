@@ -111,7 +111,8 @@ class ReportController extends Controller
         $isPrint = $request->boolean('print', false);
         $ordersListQuery = (clone $baseOrdersQuery)
             ->with(['user', 'cafeTable', 'voucher', 'orderDetails.menu'])
-            ->latest();
+            ->orderBy('created_at', 'asc')
+            ->orderBy('order_number', 'asc');
 
         $orders = $isPrint ? $ordersListQuery->get() : $ordersListQuery->paginate(15)->withQueryString();
 

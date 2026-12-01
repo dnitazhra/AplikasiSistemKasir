@@ -28,9 +28,13 @@ class ActiveBillsController extends Controller
             $query->where('order_type', 'take_away');
         }
 
-        $orders = $query->latest()->get();
+        $orders = $query->orderBy('created_at', 'asc')
+            ->orderBy('order_number', 'asc')
+            ->get();
         $tables = CafeTable::with(['orders' => function ($q) {
-            $q->whereDate('created_at', today())->latest();
+            $q->whereDate('created_at', today())
+                ->orderBy('created_at', 'asc')
+                ->orderBy('order_number', 'asc');
         }])->get();
 
         $stats = [

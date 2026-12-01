@@ -281,13 +281,12 @@ class NavbarNavigationTest extends TestCase
     {
         $cashier = $this->getCashierUser();
 
-        $americano = Menu::where('name', 'Americano')->firstOrFail();
-        $this->assertNotNull($americano->image);
-        $this->assertFileExists(public_path($americano->image));
+        $availableMenu = Menu::where('is_available', true)->whereNotNull('image')->firstOrFail();
+        $this->assertFileExists(public_path($availableMenu->image));
 
         $posResponse = $this->actingAs($cashier)->get(route('pos.index'));
         $posResponse->assertStatus(200);
-        $posResponse->assertSee(asset($americano->image), false);
+        $posResponse->assertSee(asset($availableMenu->image), false);
         $posResponse->assertSee('id="cart-items-container"', false);
         $posResponse->assertSee('id="cart-empty"', false);
 
@@ -299,7 +298,7 @@ class NavbarNavigationTest extends TestCase
             'cash_given' => 50000,
             'items' => [
                 [
-                    'menu_id' => $americano->id,
+                    'menu_id' => $availableMenu->id,
                     'quantity' => 1,
                     'notes' => 'Test checkout',
                     'variants' => [],
@@ -329,5 +328,120 @@ class NavbarNavigationTest extends TestCase
 
         $orderNumber = $orderResponse->json('receipt.order_number');
         Order::where('order_number', $orderNumber)->delete();
+    }
+
+    /**
+     * Memastikan Kasir hanya dapat melihat daftar produk & toggle status ketersediaan,
+     * dan tidak dapat menambah, mengubah, maupun menghapus produk.
+     */
+    public function test_cashier_can_only_toggle_menu_availability_and_cannot_crud_menus(): void
+    {
+        $admin = $this->getAdminUser();
+        $cashier = $this->getCashierUser();
+        $menu = Menu::firstOrFail();
+        $originalAvailability = $menu->is_available;
+
+        // Pada halaman Daftar Produk, kasir melihat tombol status ketersediaan, bukan tombol CRUD
+        $cashierMenusResponse = $this->actingAs($cashier)->get(route('menus.index'));
+        $cashierMenusResponse->assertStatus(200);
+        $cashierMenusResponse->assertDontSee('Tambah Menu');
+        $cashierMenusResponse->assertDontSee('Kelola Varian');
+        $cashierMenusResponse->assertDontSee(route('menus.edit', $menu), false);
+        $cashierMenusResponse->assertDontSee(route('menus.destroy', $menu), false);
+        $cashierMenusResponse->assertSee($originalAvailability ? 'Tandai Habis' : 'Tandai Tersedia');
+
+        // Pada halaman Daftar Produk, admin tetap melihat tombol CRUD
+        $adminMenusResponse = $this->actingAs($admin)->get(route('menus.index'));
+        $adminMenusResponse->assertStatus(200);
+        $adminMenusResponse->assertSee('Tambah Menu');
+        $adminMenusResponse->assertSee('Kelola Varian');
+        $adminMenusResponse->assertSee(route('menus.edit', $menu), false);
+
+        // Kasir diblokir saat mencoba mengakses route CRUD produk secara langsung
+        $this->actingAs($cashier)->get(route('menus.create'))->assertRedirect(route('pos.index'));
+        $this->actingAs($cashier)->post(route('menus.store'), [
+            'category_id' => $menu->category_id,
+            'name' => 'Unauthorized Menu',
+            'price' => 10000,
+        ])->assertRedirect(route('pos.index'));
+        $this->actingAs($cashier)->get(route('menus.edit', $menu))->assertRedirect(route('pos.index'));
+        $this->actingAs($cashier)->put(route('menus.update', $menu), [
+            'category_id' => $menu->category_id,
+            'name' => 'Modified Name',
+            'price' => 99999,
+        ])->assertRedirect(route('pos.index'));
+        $this->actingAs($cashier)->delete(route('menus.destroy', $menu))->assertRedirect(route('pos.index'));
+
+        // Kasir tetap diizinkan toggle status ketersediaan menu
+        $toggleResponse = $this->actingAs($cashier)->postJson(route('menus.toggle', $menu));
+        $toggleResponse->assertStatus(200);
+        $toggleResponse->assertJson([
+            'success' => true,
+            'is_available' => ! $originalAvailability,
+        ]);
+
+        // Kembalikan status ketersediaan awal
+        $menu->update(['is_available' => $originalAvailability]);
+    }
+
+    /**
+     * Memastikan urutan transaksi pada halaman Bills Aktif, History, dan Report/Laporan Penjualan
+     * tersusun berurutan dari atas ke bawah (ascending sesuai waktu/nomor order).
+     */
+    public function test_bills_history_and_reports_display_orders_in_ascending_order(): void
+    {
+        $admin = $this->getAdminUser();
+        $cashier = $this->getCashierUser();
+
+        $firstOrder = Order::create([
+            'order_number' => 'DNC-TEST-0001',
+            'user_id' => $cashier->id,
+            'order_type' => 'take_away',
+            'subtotal' => 22000,
+            'discount_amount' => 0,
+            'total_amount' => 22000,
+            'payment_method' => 'cash',
+            'payment_status' => 'paid',
+            'kitchen_status' => 'pending',
+            'created_at' => now()->startOfDay()->addSeconds(10),
+        ]);
+
+        $secondOrder = Order::create([
+            'order_number' => 'DNC-TEST-0002',
+            'user_id' => $cashier->id,
+            'order_type' => 'take_away',
+            'subtotal' => 25000,
+            'discount_amount' => 0,
+            'total_amount' => 25000,
+            'payment_method' => 'qris',
+            'payment_status' => 'paid',
+            'kitchen_status' => 'pending',
+            'created_at' => now()->startOfDay()->addSeconds(20),
+        ]);
+
+        try {
+            // 1. Halaman Bills Aktif (Kasir)
+            $billsResponse = $this->actingAs($cashier)->get(route('bills.index'));
+            $billsResponse->assertStatus(200);
+            $billsResponse->assertSeeInOrder(['DNC-TEST-0001', 'DNC-TEST-0002']);
+
+            // 2. Halaman History (Kasir)
+            $historyResponse = $this->actingAs($cashier)->get(route('history.index'));
+            $historyResponse->assertStatus(200);
+            $historyResponse->assertSeeInOrder(['DNC-TEST-0001', 'DNC-TEST-0002']);
+
+            // 3. Halaman Report (Kasir)
+            $cashierReportResponse = $this->actingAs($cashier)->get(route('reports.index'));
+            $cashierReportResponse->assertStatus(200);
+            $cashierReportResponse->assertSeeInOrder(['DNC-TEST-0001', 'DNC-TEST-0002']);
+
+            // 4. Halaman Laporan Penjualan (Admin)
+            $adminReportResponse = $this->actingAs($admin)->get(route('reports.index'));
+            $adminReportResponse->assertStatus(200);
+            $adminReportResponse->assertSeeInOrder(['DNC-TEST-0001', 'DNC-TEST-0002']);
+        } finally {
+            $firstOrder->delete();
+            $secondOrder->delete();
+        }
     }
 }
