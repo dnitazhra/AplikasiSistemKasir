@@ -73,11 +73,6 @@
                 <p class="text-xs text-[#8A7A75]">{{ $categories->count() }} kategori terdaftar</p>
             </div>
         </div>
-        <button type="button" onclick="openAddModal()"
-                class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C88A42] hover:text-[#3D231D] transition-colors duration-200">
-            <i class="fa-solid fa-plus text-[10px]"></i>
-            Tambah Baru
-        </button>
     </div>
 
     @if($categories->isEmpty())

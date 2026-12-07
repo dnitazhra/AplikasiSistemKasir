@@ -78,23 +78,23 @@
         <div class="flex-1 min-h-0 overflow-y-auto pt-3.5 pr-1.5">
             <div id="menus-container" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
                 @foreach($menus as $menu)
-                    <div class="menu-card bg-white hover:bg-[#FAF6F0]/40 border border-[#EADBCE] hover:border-[#D9A05B] rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between transition-all duration-200 hover:shadow-md cursor-pointer group h-full"
+                    <div id="pos-menu-card-{{ $menu->id }}"
+                         class="menu-card bg-white hover:bg-[#FAF6F0]/40 border border-[#EADBCE] hover:border-[#D9A05B] rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between transition-all duration-200 hover:shadow-md cursor-pointer group h-full"
                          data-category="{{ $menu->category_id }}"
                          data-name="{{ strtolower($menu->name) }}"
+                         data-stock="{{ (int) $menu->stock }}"
                          onclick="openMenuModal({{ $menu->id }})">
                         
                         <div class="flex flex-col flex-1">
-                            <!-- Header Item: Category & Variant Badge -->
+                            <!-- Header Item: Category & Stock Badge -->
                             <div class="flex items-center justify-between gap-1.5 mb-2 shrink-0">
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#FAF6F0] border border-[#EADBCE] text-[#8A7A75] uppercase tracking-wider truncate max-w-[120px]">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#FAF6F0] border border-[#EADBCE] text-[#8A7A75] uppercase tracking-wider truncate max-w-[110px]">
                                     {{ $menu->category->name ?? 'Menu' }}
                                 </span>
-                                @if($menu->variants->isNotEmpty())
-                                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[#C88A42] flex items-center gap-1 shrink-0">
-                                        <i class="fa-solid fa-sliders text-[8px]"></i>
-                                        <span>+Variasi</span>
-                                    </span>
-                                @endif
+                                <span id="pos-menu-stock-{{ $menu->id }}"
+                                      class="text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 {{ $menu->stock <= 5 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700' }}">
+                                    Stok: {{ (int) $menu->stock }}
+                                </span>
                             </div>
 
                             <!-- Visual Thumbnail (Fixed height, object-cover) -->
@@ -182,8 +182,8 @@
             </button>
         </div>
 
-        <!-- TIPE ORDER & PILIH MEJA (DINE IN / TAKE AWAY) -->
-        <div class="py-3 border-b border-[#EADBCE] space-y-2.5 shrink-0">
+        <!-- TIPE ORDER, NAMA PELANGGAN & PILIH MEJA -->
+        <div class="py-2.5 border-b border-[#EADBCE] space-y-2 shrink-0">
             <!-- Order Type Switcher -->
             <div class="grid grid-cols-2 p-1 bg-[#FAF6F0] rounded-xl border border-[#EADBCE]">
                 <button type="button" id="btn-type-dine-in" onclick="setOrderType('dine_in')"
@@ -198,24 +198,50 @@
                 </button>
             </div>
 
+            <!-- Customer Name Input -->
+            <div>
+                <div class="flex items-center gap-2">
+                    <label for="input-customer-name" class="text-xs font-semibold text-[#8A7A75] whitespace-nowrap">
+                        <i class="fa-solid fa-user text-[#C88A42] mr-1"></i>Pelanggan:
+                    </label>
+                    <input type="text"
+                           id="input-customer-name"
+                           maxlength="100"
+                           oninput="if (this.value.trim() !== '') hideCustomerNameWarning();"
+                           placeholder="Masukkan nama pelanggan"
+                           class="flex-1 min-w-0 bg-[#FAF6F0] border border-[#EADBCE] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#3D231D] focus:ring-2 focus:ring-[#D9A05B] outline-none transition-all placeholder:text-[#8A7A75]/70">
+                </div>
+                <p id="customer-name-warning" class="hidden text-[11px] text-amber-700 font-semibold mt-1.5 flex items-center gap-1.5 pl-1">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                    <span>Nama pelanggan belum diisi. Silakan isi terlebih dahulu.</span>
+                </p>
+            </div>
+
             <!-- Table Selector (Visible if Dine In) -->
             <div id="table-select-wrapper" class="flex items-center gap-2">
                 <span class="text-xs font-semibold text-[#8A7A75] whitespace-nowrap">
                     <i class="fa-solid fa-chair text-[#C88A42] mr-1"></i>Pilih Meja:
                 </span>
-                <select id="select-table" class="flex-1 bg-[#FAF6F0] border border-[#EADBCE] rounded-xl px-3 py-1.5 text-xs font-bold text-[#3D231D] focus:ring-2 focus:ring-[#D9A05B] outline-none transition-all">
+                <select id="select-table" class="flex-1 min-w-0 bg-[#FAF6F0] border border-[#EADBCE] rounded-xl px-3 py-1.5 text-xs font-bold text-[#3D231D] focus:ring-2 focus:ring-[#D9A05B] outline-none transition-all">
                     <option value="">-- Pilih Nomor Meja --</option>
                     @foreach($tables as $table)
-                        <option value="{{ $table->id }}" 
-                                data-status="{{ $table->status }}" 
-                                {{ request('table') == $table->id ? 'selected' : '' }}
-                                {{ $table->status !== 'available' ? 'class=text-rose-600' : '' }}>
-                            {{ $table->table_number }} (Kapasitas: {{ $table->capacity }}) - {{ $table->status === 'available' ? 'Tersedia' : ($table->status === 'occupied' ? 'Terisi' : 'Dipesan') }}
+                        @php
+                            $isTableAvailable = $table->status === 'available';
+                            $statusLabel = $isTableAvailable ? 'Tersedia' : ($table->status === 'occupied' ? 'Terisi' : 'Dipesan');
+                        @endphp
+                        <option value="{{ $table->id }}"
+                                data-status="{{ $table->status }}"
+                                data-table-number="{{ $table->table_number }}"
+                                data-capacity="{{ $table->capacity }}"
+                                {{ ($isTableAvailable && request('table') == $table->id) ? 'selected' : '' }}
+                                @disabled(! $isTableAvailable)
+                                class="{{ ! $isTableAvailable ? 'text-slate-400 bg-slate-100' : '' }}">
+                            {{ $table->table_number }} (Kapasitas: {{ $table->capacity }}) - {{ $statusLabel }}
                         </option>
                     @endforeach
                 </select>
                 <a href="{{ route('tables.index') }}" 
-                   title="Lihat Denah & Status Meja" 
+                   title="Lihat Meja & Status Meja" 
                    class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#FAF6F0] hover:bg-[#3D231D] text-[#C88A42] hover:text-white border border-[#EADBCE] transition-all shadow-2xs shrink-0 cursor-pointer">
                     <i class="fa-solid fa-table-cells-large text-xs"></i>
                 </a>
@@ -416,6 +442,46 @@
 </div>
 
 <!-- ============================================== -->
+<!-- MODAL: WARNING EMPTY CUSTOMER NAME             -->
+<!-- ============================================== -->
+<div id="modal-customer-warning" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-[#EADBCE] shadow-2xl overflow-hidden">
+        <div class="p-5 border-b border-[#EADBCE] bg-amber-50/70 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-base"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-[#3D231D]">Nama Pelanggan Belum Diisi</h3>
+                    <p class="text-[11px] text-amber-800 font-medium">Periksa kembali data pesanan sebelum membayar</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeCustomerWarningModal()" class="w-8 h-8 rounded-full bg-white text-[#8A7A75] hover:text-[#3D231D] flex items-center justify-center border border-[#EADBCE] cursor-pointer">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+            <p class="text-xs text-[#3D231D] leading-relaxed">
+                Field <span class="font-bold">Nama Pelanggan</span> pada keranjang pesanan masih kosong. Mohon isi nama pelanggan agar pesanan lebih mudah dikenali di Order List, Barista, dan struk pembayaran.
+            </p>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-2">
+                <button type="button" onclick="proceedWithoutCustomerName()" id="btn-proceed-without-customer"
+                        class="px-4 py-2.5 rounded-xl border border-[#EADBCE] bg-white hover:bg-[#FAF6F0] text-[#8A7A75] hover:text-[#3D231D] text-xs font-bold transition-colors cursor-pointer">
+                    Lanjut Tanpa Nama
+                </button>
+                <button type="button" onclick="focusCustomerNameInput()" id="btn-fill-customer-name"
+                        class="px-4 py-2.5 rounded-xl bg-[#3D231D] hover:bg-[#2A1713] text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-pen-to-square text-[#D9A05B]"></i>
+                    <span>Isi Nama Pelanggan</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
 <!-- MODAL 4: THERMAL RECEIPT MODAL (PRINT READY)   -->
 <!-- ============================================== -->
 <div id="modal-receipt" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
@@ -432,35 +498,36 @@
         </div>
 
         <!-- Printable Receipt Area -->
-        <div id="printable-receipt" class="bg-[#FAF6F0] p-4 rounded-xl border border-[#EADBCE] font-mono text-[11px] leading-relaxed text-[#231411]">
+        <div id="printable-receipt" class="max-w-[320px] mx-auto bg-white p-3.5 rounded-xl border border-[#EADBCE] font-mono text-[11px] leading-snug text-[#111]">
             <div class="text-center pb-2 border-b border-dashed border-[#8A7A75]">
-                <h4 class="font-extrabold text-sm uppercase tracking-wider text-[#3D231D]">d'nale caffe</h4>
-                <p class="text-[10px] text-[#8A7A75]">Jl. Boulevard Kopi No. 8, Jakarta</p>
-                <p class="text-[10px] text-[#8A7A75]">Telp: +62 812-3456-7890</p>
+                <h4 class="font-extrabold text-sm uppercase tracking-wider text-[#111]">d'nale caffe</h4>
+                <p class="text-[10px] text-[#555]">Jl. Boulevard Kopi No. 8, Jakarta</p>
+                <p class="text-[10px] text-[#555]">Telp: +62 812-3456-7890</p>
             </div>
 
             <div class="py-2 border-b border-dashed border-[#8A7A75] text-[10px] space-y-0.5">
-                <div class="flex justify-between"><span>No:</span><span id="rcp-order-number" class="font-bold">-</span></div>
-                <div class="flex justify-between"><span>Waktu:</span><span id="rcp-date">-</span></div>
-                <div class="flex justify-between"><span>Kasir:</span><span id="rcp-cashier">-</span></div>
-                <div class="flex justify-between"><span>Tipe:</span><span id="rcp-type" class="font-bold">-</span></div>
-                <div class="flex justify-between"><span>Meja:</span><span id="rcp-table">-</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>No</span><span id="rcp-order-number" class="font-bold text-right">-</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Waktu</span><span id="rcp-date" class="text-right">-</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Kasir</span><span id="rcp-cashier" class="text-right">-</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Pelanggan</span><span id="rcp-customer" class="font-semibold text-right">-</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Tipe</span><span id="rcp-type" class="font-bold text-right">-</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Meja</span><span id="rcp-table" class="text-right">-</span></div>
             </div>
 
-            <div id="rcp-items" class="py-2 border-b border-dashed border-[#8A7A75] space-y-1.5">
+            <div id="rcp-items" class="py-2 border-b border-dashed border-[#8A7A75] space-y-1 text-[11px]">
                 <!-- Items populated via JS -->
             </div>
 
             <div class="py-2 space-y-1 border-b border-dashed border-[#8A7A75] text-[10px]">
-                <div class="flex justify-between"><span>Subtotal:</span><span id="rcp-subtotal">Rp 0</span></div>
-                <div class="flex justify-between font-bold text-xs pt-1 border-t border-dotted border-[#8A7A75]"><span>TOTAL:</span><span id="rcp-total">Rp 0</span></div>
-                <div class="flex justify-between"><span>Metode:</span><span id="rcp-payment-method">CASH</span></div>
-                <div id="rcp-row-cash" class="flex justify-between"><span>Tunai:</span><span id="rcp-cash">Rp 0</span></div>
-                <div id="rcp-row-change" class="flex justify-between font-bold"><span>Kembali:</span><span id="rcp-change">Rp 0</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Subtotal</span><span id="rcp-subtotal" class="text-right tabular-nums">Rp 0</span></div>
+                <div class="receipt-total-row flex justify-between items-baseline gap-3 font-extrabold text-xs pt-1.5 mt-1 border-t border-dashed border-[#8A7A75]"><span>TOTAL</span><span id="rcp-total" class="text-right tabular-nums">Rp 0</span></div>
+                <div class="flex justify-between items-baseline gap-3 pt-0.5"><span>Metode</span><span id="rcp-payment-method" class="font-bold text-right uppercase">CASH</span></div>
+                <div id="rcp-row-cash" class="flex justify-between items-baseline gap-3"><span>Tunai</span><span id="rcp-cash" class="text-right tabular-nums">Rp 0</span></div>
+                <div id="rcp-row-change" class="flex justify-between items-baseline gap-3 font-bold"><span>Kembali</span><span id="rcp-change" class="text-right tabular-nums">Rp 0</span></div>
             </div>
 
-            <div class="text-center pt-3 text-[10px] text-[#8A7A75]">
-                <p>Terima kasih atas kunjungan Anda!</p>
+            <div class="receipt-footer text-center pt-2 text-[10px] text-[#555] space-y-0.5">
+                <p class="font-semibold text-[#111]">Terima kasih atas kunjungan Anda!</p>
                 <p>Follow IG: @dnalecaffe</p>
             </div>
         </div>
@@ -499,12 +566,12 @@
         const tableWrapper = document.getElementById('table-select-wrapper');
 
         if (type === 'dine_in') {
-            btnDine.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 bg-[#3D231D] text-white shadow-xs';
-            btnTake.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 text-[#8A7A75] hover:text-[#3D231D]';
+            btnDine.className = 'py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-[#3D231D] text-white shadow-xs';
+            btnTake.className = 'py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 text-[#8A7A75] hover:text-[#3D231D]';
             tableWrapper.style.display = 'flex';
         } else {
-            btnTake.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 bg-[#3D231D] text-white shadow-xs';
-            btnDine.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 text-[#8A7A75] hover:text-[#3D231D]';
+            btnTake.className = 'py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-[#3D231D] text-white shadow-xs';
+            btnDine.className = 'py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 text-[#8A7A75] hover:text-[#3D231D]';
             tableWrapper.style.display = 'none';
         }
     }
@@ -567,16 +634,28 @@
     }
 
     // Open Menu Customize Modal
+    function getCartQtyForMenu(menuId) {
+        return cart
+            .filter(item => item.menu_id === menuId)
+            .reduce((sum, item) => sum + item.quantity, 0);
+    }
+
     function openMenuModal(menuId) {
         const menu = menusData.find(m => m.id === menuId);
         if (!menu) return;
+
+        const remainingForCart = Number(menu.stock || 0) - getCartQtyForMenu(menu.id);
+        if (remainingForCart <= 0) {
+            alert(`Stok ${menu.name} tidak mencukupi atau sudah mencapai batas stok tersisa (${menu.stock}).`);
+            return;
+        }
 
         currentModalMenu = menu;
         modalQuantity = 1;
         modalSelectedVariants = [];
 
         document.getElementById('modal-menu-name').textContent = menu.name;
-        document.getElementById('modal-menu-price').textContent = 'Rp ' + Number(menu.price).toLocaleString('id-ID');
+        document.getElementById('modal-menu-price').textContent = 'Rp ' + Number(menu.price).toLocaleString('id-ID') + ` • Stok: ${remainingForCart}`;
         document.getElementById('modal-menu-notes').value = '';
         document.getElementById('modal-qty').textContent = '1';
 
@@ -622,7 +701,14 @@
     }
 
     function modalChangeQty(delta) {
-        modalQuantity = Math.max(1, modalQuantity + delta);
+        if (!currentModalMenu) return;
+        const maxQty = Math.max(1, Number(currentModalMenu.stock || 0) - getCartQtyForMenu(currentModalMenu.id));
+        const nextQty = modalQuantity + delta;
+        if (nextQty > maxQty) {
+            alert(`Jumlah melebihi sisa stok ${currentModalMenu.name} (tersisa ${maxQty}).`);
+            return;
+        }
+        modalQuantity = Math.max(1, nextQty);
         document.getElementById('modal-qty').textContent = modalQuantity;
         recalculateModalPrice();
     }
@@ -744,6 +830,15 @@
 
     function updateCartItemQty(index, delta) {
         if (!cart[index]) return;
+        if (delta > 0) {
+            const item = cart[index];
+            const menu = menusData.find(m => m.id === item.menu_id);
+            const currentMenuQty = getCartQtyForMenu(item.menu_id);
+            if (menu && currentMenuQty + delta > Number(menu.stock || 0)) {
+                alert(`Stok ${menu.name} hanya tersisa ${menu.stock}.`);
+                return;
+            }
+        }
         cart[index].quantity += delta;
         if (cart[index].quantity <= 0) {
             cart.splice(index, 1);
@@ -758,11 +853,40 @@
         renderCart();
     }
 
-    function clearCart() {
-        if (cart.length === 0) return;
-        if (!confirm('Apakah Anda yakin ingin mengosongkan seluruh keranjang?')) return;
+    function resetTransactionState() {
         cart = [];
+        pendingCheckoutMethod = null;
+
+        const tableSelect = document.getElementById('select-table');
+        if (tableSelect) {
+            tableSelect.value = '';
+        }
+
+        const customerInput = document.getElementById('input-customer-name');
+        if (customerInput) {
+            customerInput.value = '';
+        }
+        document.getElementById('modal-customer-warning')?.classList.add('hidden');
+        hideCustomerNameWarning();
+
+        const modalNotes = document.getElementById('modal-menu-notes');
+        if (modalNotes) {
+            modalNotes.value = '';
+        }
+
+        setOrderType('dine_in');
         renderCart();
+    }
+
+    function clearCart() {
+        const tableVal = document.getElementById('select-table')?.value || '';
+        const customerVal = (document.getElementById('input-customer-name')?.value || '').trim();
+        const hasActiveState = cart.length > 0 || tableVal !== '' || customerVal !== '' || orderType !== 'dine_in';
+
+        if (!hasActiveState) return;
+        if (!confirm('Apakah Anda yakin ingin mereset seluruh keranjang, nama pelanggan, dan pilihan meja?')) return;
+
+        resetTransactionState();
     }
 
     // Calculate Subtotal & Grand Total
@@ -774,22 +898,57 @@
         document.getElementById('calc-total').textContent = 'Rp ' + total.toLocaleString('id-ID');
     }
 
-    // Checkout Flow (Cash or QRIS)
-    function processCheckout(method) {
-        if (cart.length === 0) {
-            alert('Keranjang masih kosong. Silakan pilih menu.');
-            return;
-        }
+    let pendingCheckoutMethod = null;
 
-        if (orderType === 'dine_in') {
-            const tableVal = document.getElementById('select-table').value;
-            if (!tableVal) {
-                alert('Silakan pilih nomor meja untuk pesanan Dine In.');
-                document.getElementById('select-table').focus();
-                return;
-            }
+    function showCustomerNameWarning() {
+        const customerInput = document.getElementById('input-customer-name');
+        const warningText = document.getElementById('customer-name-warning');
+        if (customerInput) {
+            customerInput.classList.remove('border-[#EADBCE]');
+            customerInput.classList.add('border-amber-500', 'ring-2', 'ring-amber-400/50', 'bg-amber-50/40');
         }
+        if (warningText) {
+            warningText.classList.remove('hidden');
+        }
+    }
 
+    function hideCustomerNameWarning() {
+        const customerInput = document.getElementById('input-customer-name');
+        const warningText = document.getElementById('customer-name-warning');
+        if (customerInput) {
+            customerInput.classList.remove('border-amber-500', 'ring-2', 'ring-amber-400/50', 'bg-amber-50/40');
+            customerInput.classList.add('border-[#EADBCE]');
+        }
+        if (warningText) {
+            warningText.classList.add('hidden');
+        }
+    }
+
+    function closeCustomerWarningModal() {
+        pendingCheckoutMethod = null;
+        document.getElementById('modal-customer-warning')?.classList.add('hidden');
+    }
+
+    function focusCustomerNameInput() {
+        pendingCheckoutMethod = null;
+        document.getElementById('modal-customer-warning')?.classList.add('hidden');
+        showCustomerNameWarning();
+        const customerInput = document.getElementById('input-customer-name');
+        if (customerInput) {
+            customerInput.focus();
+        }
+    }
+
+    function proceedWithoutCustomerName() {
+        const method = pendingCheckoutMethod;
+        pendingCheckoutMethod = null;
+        document.getElementById('modal-customer-warning')?.classList.add('hidden');
+        if (method) {
+            openPaymentModal(method);
+        }
+    }
+
+    function openPaymentModal(method) {
         const total = cart.reduce((sum, item) => sum + item.subtotal, 0);
 
         if (method === 'cash') {
@@ -801,6 +960,42 @@
             document.getElementById('qris-modal-total').textContent = 'Rp ' + total.toLocaleString('id-ID');
             document.getElementById('modal-qris').classList.remove('hidden');
         }
+    }
+
+    // Checkout Flow (Cash or QRIS)
+    function processCheckout(method) {
+        if (cart.length === 0) {
+            alert('Keranjang masih kosong. Silakan pilih menu.');
+            return;
+        }
+
+        if (orderType === 'dine_in') {
+            const tableSelect = document.getElementById('select-table');
+            const tableVal = tableSelect.value;
+            if (!tableVal) {
+                alert('Silakan pilih nomor meja untuk pesanan Dine In.');
+                tableSelect.focus();
+                return;
+            }
+            const selectedOption = tableSelect.options[tableSelect.selectedIndex];
+            if (selectedOption && (selectedOption.disabled || selectedOption.dataset.status !== 'available')) {
+                const statusLabel = selectedOption.dataset.status === 'occupied' ? 'Terisi' : 'Dipesan';
+                alert('Meja yang dipilih sedang berstatus ' + statusLabel + ' dan tidak dapat dipilih untuk pesanan baru.');
+                tableSelect.value = '';
+                tableSelect.focus();
+                return;
+            }
+        }
+
+        const customerName = (document.getElementById('input-customer-name')?.value || '').trim();
+        if (customerName === '') {
+            pendingCheckoutMethod = method;
+            showCustomerNameWarning();
+            document.getElementById('modal-customer-warning')?.classList.remove('hidden');
+            return;
+        }
+
+        openPaymentModal(method);
     }
 
     function calculateChange() {
@@ -825,11 +1020,13 @@
     // Submit Order to Server API
     function submitOrder(method) {
         const tableId = orderType === 'dine_in' ? document.getElementById('select-table').value : null;
+        const customerName = (document.getElementById('input-customer-name')?.value || '').trim();
         const cashGiven = method === 'cash' ? Number(document.getElementById('input-cash-given').value || 0) : null;
 
         const payload = {
             order_type: orderType,
             cafe_table_id: tableId,
+            customer_name: customerName !== '' ? customerName : null,
             payment_method: method,
             payment_status: 'paid',
             cash_given: cashGiven,
@@ -867,13 +1064,48 @@
             btn.innerHTML = originalBtnHtml;
 
             if (data.success) {
+                if (Array.isArray(data.updated_menus)) {
+                    data.updated_menus.forEach(updated => {
+                        const localMenu = menusData.find(m => m.id === updated.id);
+                        if (localMenu) {
+                            localMenu.stock = updated.stock;
+                            localMenu.is_available = updated.is_available;
+                        }
+                        const stockBadge = document.getElementById(`pos-menu-stock-${updated.id}`);
+                        if (stockBadge) {
+                            stockBadge.textContent = `Stok: ${updated.stock}`;
+                            stockBadge.className = updated.stock <= 5
+                                ? 'text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 bg-amber-50 border-amber-200 text-amber-800'
+                                : 'text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 bg-emerald-50 border-emerald-200 text-emerald-700';
+                        }
+                        const cardEl = document.getElementById(`pos-menu-card-${updated.id}`);
+                        if (cardEl && (!updated.is_available || updated.stock <= 0)) {
+                            cardEl.remove();
+                        }
+                    });
+                }
+
+                if (orderType === 'dine_in' && tableId) {
+                    const tableSelect = document.getElementById('select-table');
+                    const usedOption = tableSelect?.querySelector(`option[value="${tableId}"]`);
+                    if (usedOption) {
+                        usedOption.disabled = true;
+                        usedOption.dataset.status = 'occupied';
+                        usedOption.className = 'text-slate-400 bg-slate-100';
+                        const tblNum = usedOption.dataset.tableNumber || '';
+                        const tblCap = usedOption.dataset.capacity || '';
+                        if (tblNum !== '') {
+                            usedOption.textContent = `${tblNum} (Kapasitas: ${tblCap}) - Terisi`;
+                        }
+                    }
+                }
+
                 // Close checkout modals
                 document.getElementById('modal-cash').classList.add('hidden');
                 document.getElementById('modal-qris').classList.add('hidden');
 
-                // Reset cart safely
-                cart = [];
-                renderCart();
+                // Reset entire transaction state (cart, table selection, customer name, order type)
+                resetTransactionState();
 
                 // Show receipt modal
                 try {
@@ -899,6 +1131,7 @@
         document.getElementById('rcp-order-number').textContent = rcp.order_number;
         document.getElementById('rcp-date').textContent = rcp.date;
         document.getElementById('rcp-cashier').textContent = rcp.cashier;
+        document.getElementById('rcp-customer').textContent = rcp.customer_name || 'Pelanggan Umum';
         document.getElementById('rcp-type').textContent = rcp.order_type;
         document.getElementById('rcp-table').textContent = rcp.table_number;
 
@@ -907,11 +1140,10 @@
         rcp.items.forEach(it => {
             const vText = it.variants && it.variants.length > 0 ? ` (${it.variants.join(', ')})` : '';
             const row = document.createElement('div');
+            row.className = 'flex justify-between items-start gap-2';
             row.innerHTML = `
-                <div class="flex justify-between">
-                    <span>${it.quantity}x ${it.name}${vText}</span>
-                    <span>${it.formatted_subtotal}</span>
-                </div>
+                <span class="flex-1 text-left">${it.quantity}x ${it.name}${vText}</span>
+                <span class="shrink-0 text-right font-semibold tabular-nums">${it.formatted_subtotal}</span>
             `;
             itemsContainer.appendChild(row);
         });
@@ -938,26 +1170,7 @@
     }
 
     function printReceipt() {
-        const receiptEl = document.getElementById('printable-receipt');
-        if (!receiptEl) return;
-        const win = window.open('', '_blank', 'width=420,height=650');
-        if (!win) {
-            window.print();
-            return;
-        }
-        const doc = win.document;
-        doc.title = 'Struk Pembayaran - d\'nale caffe';
-        const style = doc.createElement('style');
-        style.textContent = 'body{font-family:monospace;font-size:12px;margin:16px;color:#231411;background:#fff}.text-center{text-align:center}.flex{display:flex;justify-content:space-between;margin-bottom:3px}.font-bold{font-weight:bold}.border-b{border-bottom:1px dashed #8A7A75;padding-bottom:6px;margin-bottom:6px}';
-        doc.head.appendChild(style);
-        const container = doc.createElement('div');
-        container.innerHTML = receiptEl.innerHTML;
-        doc.body.appendChild(container);
-        win.focus();
-        setTimeout(function() {
-            win.print();
-            win.close();
-        }, 350);
+        openMonochromeReceiptPrintWindow('printable-receipt', "Struk Pembayaran - d'nale caffe");
     }
 </script>
 @endpush

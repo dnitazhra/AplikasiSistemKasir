@@ -96,7 +96,8 @@
 <body class="h-screen overflow-hidden bg-[#FAF6F0] text-[#2D2422] antialiased flex flex-col md:flex-row">
 
     <!-- 1. NAVBAR / SIDEBAR KIRI (STICKY / FIXED HEIGHT h-screen) -->
-    <aside id="sidebar" class="w-full md:w-72 md:h-screen bg-[#3D231D] text-[#FAF6F0] flex-shrink-0 flex flex-col justify-between shadow-2xl z-30 transition-all duration-300">
+    <aside id="sidebar" class="w-full md:w-72 md:h-screen bg-[#3D231D] text-[#FAF6F0] shrink-0 overflow-hidden shadow-2xl z-30 transition-all duration-300 ease-in-out">
+        <div class="w-full md:w-72 h-full flex flex-col justify-between">
         <div class="flex flex-col flex-1 min-h-0">
             <!-- BRAND LOGO HEADER (FIXED TOP) -->
             <div class="p-6 border-b border-[#4A2E2B] flex items-center justify-between flex-shrink-0">
@@ -137,11 +138,11 @@
                             <span>Terminal Kasir</span>
                         </a>
 
-                        {{-- 2. Denah & Status Meja --}}
+                        {{-- 2. Meja dan Status Meja --}}
                         <a href="{{ route('tables.index') }}"
                            class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 {{ request()->routeIs('tables.*') ? 'bg-[#D9A05B] text-white shadow-md font-semibold' : 'text-[#FAF6F0]/80 hover:bg-[#4A2E2B] hover:text-white' }}">
                             <i class="fa-solid fa-table-cells-large text-base w-5 text-center {{ request()->routeIs('tables.*') ? 'text-white' : 'text-[#D9A05B]' }}"></i>
-                            <span>Denah &amp; Status Meja</span>
+                            <span>Meja dan Status Meja</span>
                         </a>
 
                         {{-- 3. Daftar Produk --}}
@@ -184,13 +185,6 @@
                            class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 {{ request()->routeIs('settlement.*') ? 'bg-[#D9A05B] text-white shadow-md font-semibold' : 'text-[#FAF6F0]/80 hover:bg-[#4A2E2B] hover:text-white' }}">
                             <i class="fa-solid fa-hand-holding-dollar text-base w-5 text-center {{ request()->routeIs('settlement.*') ? 'text-white' : 'text-[#D9A05B]' }}"></i>
                             <span>Settlement</span>
-                        </a>
-
-                        {{-- 8. Report --}}
-                        <a href="{{ route('reports.index') }}"
-                           class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 {{ request()->routeIs('reports.*') ? 'bg-[#D9A05B] text-white shadow-md font-semibold' : 'text-[#FAF6F0]/80 hover:bg-[#4A2E2B] hover:text-white' }}">
-                            <i class="fa-solid fa-chart-line text-base w-5 text-center {{ request()->routeIs('reports.*') ? 'text-white' : 'text-[#D9A05B]' }}"></i>
-                            <span>Report</span>
                         </a>
                     </div>
                 @endif
@@ -252,7 +246,7 @@
                         <a href="{{ route('tables.index') }}"
                            class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 {{ request()->routeIs('tables.*') ? 'bg-[#D9A05B] text-white shadow-md font-semibold' : 'text-[#FAF6F0]/80 hover:bg-[#4A2E2B] hover:text-white' }}">
                             <i class="fa-solid fa-table-cells-large text-base w-5 text-center {{ request()->routeIs('tables.*') ? 'text-white' : 'text-[#D9A05B]' }}"></i>
-                            <span>Denah &amp; Status Meja</span>
+                            <span>Meja dan Status Meja</span>
                         </a>
                         <a href="{{ route('users.index') }}"
                            class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 {{ request()->routeIs('users.*') ? 'bg-[#D9A05B] text-white shadow-md font-semibold' : 'text-[#FAF6F0]/80 hover:bg-[#4A2E2B] hover:text-white' }}">
@@ -297,19 +291,33 @@
                 </button>
             </form>
         </div>
+        </div>
     </aside>
 
     <!-- 2. TAMPILAN KONTEN UTAMA (KANAN - INDEPENDENT SCROLL AREA) -->
-    <div id="main-content-scroll" class="flex-1 flex flex-col h-screen {{ request()->routeIs('pos.*') ? 'lg:overflow-hidden overflow-y-auto' : 'overflow-y-auto' }} min-w-0 bg-[#FAF6F0]">
+    <div id="main-content-scroll" class="flex-1 flex flex-col h-screen {{ request()->routeIs('pos.*') ? 'lg:overflow-hidden overflow-y-auto' : 'overflow-y-auto' }} min-w-0 bg-[#FAF6F0] transition-all duration-300 ease-in-out">
 
         <!-- TOPBAR HEADER (PINNED / STICKY AT TOP) -->
-        <header class="bg-white border-b border-[#EADBCE] sticky top-0 z-20 shadow-sm {{ request()->routeIs('pos.*') ? 'px-4 sm:px-6 py-3' : 'px-6 py-4' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 flex-shrink-0">
-            <div>
-                <h2 class="text-xl font-bold text-[#3D231D] tracking-tight">@yield('page_title', 'Dashboard Ringkasan')</h2>
-                <div class="flex items-center gap-2 text-xs text-[#8A7A75] mt-0.5">
-                    <span>d'nale caffe</span>
-                    <span>/</span>
-                    <span class="text-[#C88A42] font-medium">@yield('page_subtitle', 'Sistem Kasir & Manajemen')</span>
+        <header class="bg-white border-b border-[#EADBCE] sticky top-0 z-20 shadow-sm {{ request()->routeIs('pos.*') ? 'px-4 sm:px-6 py-3' : 'px-6 py-4' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- Tombol Toggle Sidebar (Sembunyikan / Tampilkan Panel Navigasi Kiri) -->
+                <button type="button"
+                        id="sidebar-toggle"
+                        onclick="toggleSidebar()"
+                        aria-expanded="true"
+                        aria-controls="sidebar"
+                        title="Sembunyikan Sidebar"
+                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#FAF6F0] hover:bg-[#3D231D] text-[#3D231D] hover:text-white border border-[#EADBCE] hover:border-[#3D231D] shadow-2xs transition-all duration-200 cursor-pointer shrink-0 active:scale-95">
+                    <i id="sidebar-toggle-icon" class="fa-solid fa-bars text-sm"></i>
+                </button>
+
+                <div class="min-w-0">
+                    <h2 class="text-xl font-bold text-[#3D231D] tracking-tight truncate">@yield('page_title', 'Dashboard Ringkasan')</h2>
+                    <div class="flex items-center gap-2 text-xs text-[#8A7A75] mt-0.5">
+                        <span>d'nale caffe</span>
+                        <span>/</span>
+                        <span class="text-[#C88A42] font-medium truncate">@yield('page_subtitle', 'Sistem Kasir & Manajemen')</span>
+                    </div>
                 </div>
             </div>
 
@@ -335,8 +343,8 @@
                             <span>Muat Ulang</span>
                         </button>
                     @else
-                        <!-- Quick POS Shortcut (Admin & Kasir) -->
-                        @if(in_array(auth()->user()?->role, ['admin', 'cashier']))
+                        <!-- Quick POS Shortcut (Admin & Kasir, kecuali Kelola Karyawan & Pengaturan Kafe) -->
+                        @if(in_array(auth()->user()?->role, ['admin', 'cashier']) && ! request()->routeIs('users.*', 'settings.*'))
                             <a href="{{ route('pos.index') }}" class="inline-flex items-center gap-2 bg-gradient-to-r from-[#D9A05B] to-[#C88A42] hover:brightness-105 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm transition-all duration-200">
                                 <i class="fa-solid fa-plus-circle"></i>
                                 <span>Order Baru</span>
@@ -411,7 +419,56 @@
                 navMenu.classList.toggle('hidden');
             });
         }
+
+        // Desktop & Responsive Sidebar Toggle (Sembunyikan / Tampilkan)
+        function applySidebarState(isCollapsed) {
+            const sidebar = document.getElementById('sidebar');
+            const sidebarToggleBtn = document.getElementById('sidebar-toggle');
+            const sidebarToggleIcon = document.getElementById('sidebar-toggle-icon');
+            if (!sidebar || !sidebarToggleBtn) return;
+
+            if (isCollapsed) {
+                sidebar.classList.remove('md:w-72', 'md:opacity-100');
+                sidebar.classList.add('max-md:hidden', 'md:w-0', 'md:opacity-0', 'md:pointer-events-none');
+                sidebarToggleBtn.setAttribute('aria-expanded', 'false');
+                sidebarToggleBtn.setAttribute('title', 'Tampilkan Sidebar');
+                if (sidebarToggleIcon) {
+                    sidebarToggleIcon.classList.remove('fa-bars');
+                    sidebarToggleIcon.classList.add('fa-angles-right');
+                }
+            } else {
+                sidebar.classList.remove('max-md:hidden', 'md:w-0', 'md:opacity-0', 'md:pointer-events-none');
+                sidebar.classList.add('md:w-72', 'md:opacity-100');
+                sidebarToggleBtn.setAttribute('aria-expanded', 'true');
+                sidebarToggleBtn.setAttribute('title', 'Sembunyikan Sidebar');
+                if (sidebarToggleIcon) {
+                    sidebarToggleIcon.classList.remove('fa-angles-right');
+                    sidebarToggleIcon.classList.add('fa-bars');
+                }
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar) return;
+            const currentlyCollapsed = sidebar.classList.contains('md:w-0');
+            const nextCollapsed = !currentlyCollapsed;
+            applySidebarState(nextCollapsed);
+            try {
+                localStorage.setItem('dnale_sidebar_collapsed', nextCollapsed ? '1' : '0');
+            } catch (e) {}
+        }
+
+        // Pulihkan preferensi sidebar saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                if (localStorage.getItem('dnale_sidebar_collapsed') === '1') {
+                    applySidebarState(true);
+                }
+            } catch (e) {}
+        });
     </script>
+    @include('partials.receipt-print-helper')
     @stack('scripts')
 </body>
 </html>

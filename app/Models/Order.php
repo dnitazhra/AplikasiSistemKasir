@@ -15,6 +15,7 @@ class Order extends Model
         'order_number',
         'user_id',
         'cafe_table_id',
+        'customer_name',
         'voucher_id',
         'order_type',
         'subtotal',

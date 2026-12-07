@@ -16,6 +16,7 @@ class Menu extends Model
         'name',
         'description',
         'price',
+        'stock',
         'image',
         'is_available',
     ];
@@ -24,8 +25,38 @@ class Menu extends Model
     {
         return [
             'price' => 'decimal:2',
+            'stock' => 'integer',
             'is_available' => 'boolean',
         ];
+    }
+
+    /**
+     * Atur stok menu dan sinkronkan status ketersediaan (0 = habis, > 0 = tersedia).
+     */
+    public function adjustStock(int $newStock): void
+    {
+        $clamped = max(0, $newStock);
+
+        $this->update([
+            'stock' => $clamped,
+            'is_available' => $clamped > 0,
+        ]);
+    }
+
+    /**
+     * Kurangi stok saat produk terjual dan otomatis tandai habis jika menjadi 0.
+     */
+    public function deductStock(int $quantity): void
+    {
+        $this->adjustStock($this->stock - max(0, $quantity));
+    }
+
+    /**
+     * Kembalikan stok saat pesanan dibatalkan dan otomatis aktifkan jika menjadi > 0.
+     */
+    public function restoreStock(int $quantity): void
+    {
+        $this->adjustStock($this->stock + max(0, $quantity));
     }
 
     public function category(): BelongsTo

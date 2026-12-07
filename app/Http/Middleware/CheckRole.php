@@ -23,6 +23,13 @@ class CheckRole
         }
 
         if (! in_array($user->role, $roles, true)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Akses ditolak. Anda tidak memiliki izin untuk melakukan tindakan ini.',
+                ], 403);
+            }
+
             // Redirect user to their own dashboard based on role
             $redirectRoute = match ($user->role) {
                 'cashier' => 'pos.index',

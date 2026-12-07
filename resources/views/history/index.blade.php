@@ -88,12 +88,22 @@
             </div>
 
             {{-- Dropdown Filter Metode Pembayaran --}}
-            <div class="w-full md:w-60">
+            <div class="w-full md:w-56">
                 <select name="payment_method"
                         class="w-full px-3.5 py-2.5 bg-[#FAF6F0] border border-[#EADBCE] rounded-xl text-xs font-semibold text-[#3D231D] focus:ring-2 focus:ring-[#D9A05B] outline-none transition-all">
                     <option value="">Semua Metode Pembayaran</option>
                     <option value="cash" {{ $paymentMethod === 'cash' ? 'selected' : '' }}>Tunai (Cash)</option>
                     <option value="qris" {{ $paymentMethod === 'qris' ? 'selected' : '' }}>QRIS</option>
+                </select>
+            </div>
+
+            {{-- Dropdown Filter Status --}}
+            <div class="w-full md:w-44">
+                <select name="status"
+                        class="w-full px-3.5 py-2.5 bg-[#FAF6F0] border border-[#EADBCE] rounded-xl text-xs font-semibold text-[#3D231D] focus:ring-2 focus:ring-[#D9A05B] outline-none transition-all">
+                    <option value="all" {{ ($statusFilter ?? 'all') === 'all' ? 'selected' : '' }}>Semua Status</option>
+                    <option value="paid" {{ ($statusFilter ?? '') === 'paid' ? 'selected' : '' }}>Lunas</option>
+                    <option value="cancelled" {{ ($statusFilter ?? '') === 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
                 </select>
             </div>
 
@@ -121,13 +131,20 @@
         <div class="p-5 border-b border-[#F5EDE3] flex items-center justify-between flex-wrap gap-2">
             <div>
                 <h4 class="text-base font-extrabold text-[#3D231D]">Daftar Struk Transaksi Hari Ini</h4>
-                <p class="text-xs text-[#8A7A75] mt-0.5">Daftar transaksi penjualan lunas pada tanggal {{ now()->translatedFormat('d F Y') }}</p>
+                <p class="text-xs text-[#8A7A75] mt-0.5">Daftar transaksi penjualan lunas dan jejak pembatalan pada tanggal {{ now()->translatedFormat('d F Y') }}</p>
             </div>
-            @if(method_exists($orders, 'total'))
-                <span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#FAF6F0] text-[#3D231D] border border-[#EADBCE]">
-                    Total: {{ $orders->total() }} Transaksi
-                </span>
-            @endif
+            <div class="flex items-center gap-2 flex-wrap">
+                @if(($totalCancelledOrders ?? 0) > 0)
+                    <span class="text-xs font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                        <i class="fa-solid fa-ban text-[10px] mr-1"></i>{{ $totalCancelledOrders }} Dibatalkan (Rp {{ number_format($totalCancelledAmount ?? 0, 0, ',', '.') }})
+                    </span>
+                @endif
+                @if(method_exists($orders, 'total'))
+                    <span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#FAF6F0] text-[#3D231D] border border-[#EADBCE]">
+                        Total: {{ $orders->total() }} Transaksi
+                    </span>
+                @endif
+            </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -141,6 +158,7 @@
                         <th class="py-3.5 px-4 whitespace-nowrap">KASIR</th>
                         <th class="py-3.5 px-4">ITEM PESANAN</th>
                         <th class="py-3.5 px-4 whitespace-nowrap">METODE</th>
+                        <th class="py-3.5 px-4 text-center whitespace-nowrap">STATUS</th>
                         <th class="py-3.5 px-4 text-right whitespace-nowrap">TOTAL</th>
                         <th class="py-3.5 px-4 text-center whitespace-nowrap">CETAK</th>
                     </tr>
@@ -148,6 +166,7 @@
                 <tbody class="divide-y divide-[#F5EDE3]">
                     @forelse($orders as $ord)
                         @php
+                            $isCancelled = $ord->payment_status === 'cancelled' || $ord->kitchen_status === 'cancelled';
                             $itemsSummary = $ord->orderDetails->map(function($d) {
                                 return $d->quantity . 'x ' . ($d->menu->name ?? 'Menu');
                             })->implode(', ');
@@ -156,7 +175,7 @@
                                 'order_number' => $ord->order_number,
                                 'time' => $ord->created_at->format('d/m/Y H:i') . ' WIB',
                                 'cashier' => $ord->user->name ?? 'Kasir Utama',
-                                'customer' => 'Pelanggan Umum',
+                                'customer' => $ord->customer_name ?: 'Pelanggan Umum',
                                 'order_type' => $ord->order_type === 'dine_in' ? 'Dine In' : 'Take Away',
                                 'table' => $ord->cafeTable ? $ord->cafeTable->table_number : null,
                                 'payment_method' => strtoupper($ord->payment_method),
@@ -171,7 +190,7 @@
                                 })
                             ];
                         @endphp
-                        <tr class="hover:bg-[#FAF6F0]/60 transition-colors">
+                        <tr class="transition-colors {{ $isCancelled ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-[#FAF6F0]/60' }}">
                             {{-- NO. STRUK --}}
                             <td class="py-3.5 px-4 font-mono font-bold text-[#3D231D] whitespace-nowrap">
                                 #{{ $ord->order_number }}
@@ -179,8 +198,8 @@
 
                             {{-- JAM --}}
                             <td class="py-3.5 px-4 text-[#8A7A75] whitespace-nowrap">
-                                <span class="font-semibold text-[#3D231D]">{{ $ord->created_at->format('H:i') }}</span>
-                                <span class="text-[10px] text-[#B9A99A] block">WIB</span>
+                                <span class="font-semibold text-[#3D231D] block">{{ $ord->created_at->format('d/m/Y') }}</span>
+                                <span class="text-[10px] text-[#8A7A75]">{{ $ord->created_at->format('H:i') }} WIB</span>
                             </td>
 
                             {{-- MEJA / TIPE --}}
@@ -197,7 +216,7 @@
 
                             {{-- PELANGGAN --}}
                             <td class="py-3.5 px-4 whitespace-nowrap font-medium text-[#3D231D]">
-                                Pelanggan Umum
+                                {{ $ord->customer_name ?: 'Pelanggan Umum' }}
                             </td>
 
                             {{-- KASIR --}}
@@ -207,7 +226,7 @@
 
                             {{-- ITEM PESANAN --}}
                             <td class="py-3.5 px-4 max-w-xs">
-                                <p class="text-[11px] text-[#3D231D] font-medium leading-relaxed truncate" title="{{ $itemsSummary }}">
+                                <p class="text-[11px] font-medium leading-relaxed truncate {{ $isCancelled ? 'text-[#8A7A75] line-through' : 'text-[#3D231D]' }}" title="{{ $itemsSummary }}">
                                     {{ $itemsSummary ?: '-' }}
                                 </p>
                             </td>
@@ -220,25 +239,42 @@
                                 </span>
                             </td>
 
+                            {{-- STATUS --}}
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                @if($isCancelled)
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-rose-100 text-rose-700 border border-rose-200">
+                                        <i class="fa-solid fa-ban text-[9px]"></i> Dibatalkan
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                        <i class="fa-solid fa-circle-check text-[9px]"></i> Lunas
+                                    </span>
+                                @endif
+                            </td>
+
                             {{-- TOTAL --}}
-                            <td class="py-3.5 px-4 text-right font-extrabold text-[#3D231D] whitespace-nowrap">
+                            <td class="py-3.5 px-4 text-right font-extrabold whitespace-nowrap {{ $isCancelled ? 'text-rose-500 line-through' : 'text-[#3D231D]' }}">
                                 Rp {{ number_format($ord->total_amount, 0, ',', '.') }}
                             </td>
 
                             {{-- CETAK --}}
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                <button type="button"
-                                        onclick="printHistoryReceipt({{ json_encode($receiptPayload) }})"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF6F0] hover:bg-[#3D231D] text-[#3D231D] hover:text-white border border-[#EADBCE] text-xs font-semibold transition-all duration-200 shadow-2xs hover:shadow active:scale-95 cursor-pointer"
-                                        title="Cetak Ulang Struk">
-                                    <i class="fa-solid fa-print text-[11px] text-[#C88A42]"></i>
-                                    <span>Cetak</span>
-                                </button>
+                                @if($isCancelled)
+                                    <span class="text-[11px] text-[#8A7A75] italic">Batal</span>
+                                @else
+                                    <button type="button"
+                                            onclick="printHistoryReceipt({{ json_encode($receiptPayload) }})"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF6F0] hover:bg-[#3D231D] text-[#3D231D] hover:text-white border border-[#EADBCE] text-xs font-semibold transition-all duration-200 shadow-2xs hover:shadow active:scale-95 cursor-pointer"
+                                            title="Cetak Ulang Struk">
+                                        <i class="fa-solid fa-print text-[11px] text-[#C88A42]"></i>
+                                        <span>Cetak</span>
+                                    </button>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="py-16 text-center text-[#8A7A75]">
+                            <td colspan="10" class="py-16 text-center text-[#8A7A75]">
                                 <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-[#FAF6F0] border border-[#EADBCE] flex items-center justify-center text-[#D9A05B] text-2xl shadow-2xs">
                                     <i class="fa-solid fa-receipt"></i>
                                 </div>
@@ -267,53 +303,57 @@
             <i class="fa-solid fa-xmark text-lg"></i>
         </button>
 
-        <div id="history-receipt-content" class="text-xs font-mono text-[#231411] space-y-3">
+        <div id="history-receipt-content" class="max-w-[320px] mx-auto bg-white p-3.5 rounded-xl border border-[#EADBCE] text-[11px] font-mono leading-snug text-[#111]">
             <div class="text-center pb-2 border-b border-dashed border-[#8A7A75]">
-                <h3 class="font-bold text-sm text-[#3D231D]">d'nale caffe</h3>
-                <p class="text-[10px] text-[#8A7A75]">Artisan Coffee & Good Vibes</p>
-                <p class="text-[10px] text-[#8A7A75]">Jl. Merdeka No. 12, Bandung</p>
+                <h3 class="font-extrabold text-sm uppercase tracking-wider text-[#111]">d'nale caffe</h3>
+                <p class="text-[10px] text-[#555]">Artisan Coffee & Good Vibes</p>
+                <p class="text-[10px] text-[#555]">Jl. Merdeka No. 12, Bandung</p>
             </div>
 
-            <div class="space-y-1 text-[11px] pb-2 border-b border-dashed border-[#8A7A75]">
-                <div class="flex justify-between">
-                    <span class="text-[#8A7A75]">No. Struk:</span>
-                    <span id="rcp-number" class="font-bold"></span>
+            <div class="py-2 space-y-0.5 text-[10px] border-b border-dashed border-[#8A7A75]">
+                <div class="flex justify-between items-baseline gap-3">
+                    <span class="text-[#555]">No. Struk</span>
+                    <span id="rcp-number" class="font-bold text-right"></span>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-[#8A7A75]">Waktu:</span>
-                    <span id="rcp-time"></span>
+                <div class="flex justify-between items-baseline gap-3">
+                    <span class="text-[#555]">Waktu</span>
+                    <span id="rcp-time" class="text-right"></span>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-[#8A7A75]">Kasir:</span>
-                    <span id="rcp-cashier"></span>
+                <div class="flex justify-between items-baseline gap-3">
+                    <span class="text-[#555]">Kasir</span>
+                    <span id="rcp-cashier" class="text-right"></span>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-[#8A7A75]">Tipe / Meja:</span>
-                    <span id="rcp-type" class="font-bold"></span>
+                <div class="flex justify-between items-baseline gap-3">
+                    <span class="text-[#555]">Pelanggan</span>
+                    <span id="rcp-customer" class="font-semibold text-right"></span>
                 </div>
-            </div>
-
-            <div id="rcp-items" class="space-y-1.5 pb-2 border-b border-dashed border-[#8A7A75] text-[11px]">
-            </div>
-
-            <div class="space-y-1 text-[11px] pb-2 border-b border-dashed border-[#8A7A75]">
-                <div class="flex justify-between">
-                    <span class="text-[#8A7A75]">Subtotal:</span>
-                    <span id="rcp-subtotal" class="font-bold"></span>
-                </div>
-                <div class="flex justify-between text-sm font-extrabold text-[#3D231D]">
-                    <span>Total Bayar:</span>
-                    <span id="rcp-total"></span>
-                </div>
-                <div class="flex justify-between text-[10px] text-[#8A7A75]">
-                    <span>Metode:</span>
-                    <span id="rcp-method" class="font-bold uppercase"></span>
+                <div class="flex justify-between items-baseline gap-3">
+                    <span class="text-[#555]">Tipe / Meja</span>
+                    <span id="rcp-type" class="font-bold text-right"></span>
                 </div>
             </div>
 
-            <div class="text-center text-[10px] text-[#8A7A75] pt-1">
-                <p>Terima kasih atas kunjungan Anda!</p>
-                <p>Silakan berkunjung kembali</p>
+            <div id="rcp-items" class="py-2 space-y-1 border-b border-dashed border-[#8A7A75] text-[11px]">
+            </div>
+
+            <div class="py-2 space-y-1 text-[10px] border-b border-dashed border-[#8A7A75]">
+                <div class="flex justify-between items-baseline gap-3">
+                    <span class="text-[#555]">Subtotal</span>
+                    <span id="rcp-subtotal" class="font-bold text-right tabular-nums"></span>
+                </div>
+                <div class="receipt-total-row flex justify-between items-baseline gap-3 text-xs font-extrabold text-[#111] pt-1.5 mt-1 border-t border-dashed border-[#8A7A75]">
+                    <span>TOTAL</span>
+                    <span id="rcp-total" class="text-right tabular-nums"></span>
+                </div>
+                <div class="flex justify-between items-baseline gap-3 text-[10px] text-[#555] pt-0.5">
+                    <span>Metode</span>
+                    <span id="rcp-method" class="font-bold uppercase text-right text-[#111]"></span>
+                </div>
+            </div>
+
+            <div class="receipt-footer text-center text-[10px] text-[#555] pt-2 space-y-0.5">
+                <p class="font-semibold text-[#111]">Terima kasih atas kunjungan Anda!</p>
+                <p>Follow IG: @dnalecaffe</p>
             </div>
         </div>
 
@@ -336,6 +376,7 @@
         document.getElementById('rcp-number').textContent = '#' + data.order_number;
         document.getElementById('rcp-time').textContent = data.time;
         document.getElementById('rcp-cashier').textContent = data.cashier;
+        document.getElementById('rcp-customer').textContent = data.customer || 'Pelanggan Umum';
         document.getElementById('rcp-type').textContent = data.table ? `${data.order_type} (${data.table})` : data.order_type;
         document.getElementById('rcp-subtotal').textContent = data.subtotal;
         document.getElementById('rcp-total').textContent = data.total;
@@ -345,8 +386,8 @@
         itemsContainer.innerHTML = '';
         data.items.forEach(it => {
             const row = document.createElement('div');
-            row.className = 'flex justify-between';
-            row.innerHTML = `<span>${it.qty}x ${it.name}</span><span class="font-semibold">${it.price}</span>`;
+            row.className = 'flex justify-between items-start gap-2';
+            row.innerHTML = `<span class="flex-1 text-left">${it.qty}x ${it.name}</span><span class="shrink-0 text-right font-semibold tabular-nums">${it.price}</span>`;
             itemsContainer.appendChild(row);
         });
 
@@ -358,26 +399,7 @@
     }
 
     function executePrintReceipt() {
-        const content = document.getElementById('history-receipt-content');
-        if (!content) return;
-        const win = window.open('', '_blank', 'width=420,height=650');
-        if (!win) {
-            window.print();
-            return;
-        }
-        win.document.title = 'Struk Pembayaran - d\'nale caffe';
-        const style = win.document.createElement('style');
-        style.textContent = 'body{font-family:monospace;font-size:12px;margin:16px;color:#231411;background:#fff}.text-center{text-align:center}.flex{display:flex;justify-content:space-between;margin-bottom:3px}.font-bold{font-weight:bold}.border-b{border-bottom:1px dashed #8A7A75;padding-bottom:6px;margin-bottom:6px}';
-        win.document.head.appendChild(style);
-        const div = win.document.createElement('div');
-        div.innerHTML = content.innerHTML;
-        win.document.body.appendChild(div);
-        win.document.close();
-        win.focus();
-        setTimeout(function() {
-            win.print();
-            win.close();
-        }, 300);
+        openMonochromeReceiptPrintWindow('history-receipt-content', "Struk Pembayaran - d'nale caffe");
     }
 </script>
 @endpush

@@ -19,11 +19,12 @@ class PosController extends Controller
     public function index(): View
     {
         $categories = Category::withCount(['menus' => function ($q) {
-            $q->where('is_available', true);
+            $q->where('is_available', true)->where('stock', '>', 0);
         }])->orderBy('name')->get();
 
         $menus = Menu::with(['category', 'variants.options'])
             ->where('is_available', true)
+            ->where('stock', '>', 0)
             ->orderBy('name')
             ->get();
 
@@ -37,6 +38,7 @@ class PosController extends Controller
         $validated = $request->validate([
             'order_type' => ['required', 'in:dine_in,take_away'],
             'cafe_table_id' => ['nullable', 'exists:cafe_tables,id'],
+            'customer_name' => ['nullable', 'string', 'max:100'],
             'payment_method' => ['required', 'in:cash,qris'],
             'payment_status' => ['nullable', 'in:pending,paid,failed'],
             'cash_given' => ['nullable', 'numeric', 'min:0'],
@@ -58,12 +60,66 @@ class PosController extends Controller
 
         DB::beginTransaction();
         try {
+            $selectedTable = null;
+            if ($validated['order_type'] === 'dine_in' && ! empty($validated['cafe_table_id'])) {
+                $selectedTable = CafeTable::lockForUpdate()->find($validated['cafe_table_id']);
+                if (! $selectedTable || $selectedTable->status !== 'available') {
+                    DB::rollBack();
+
+                    $statusLabel = $selectedTable?->status === 'occupied' ? 'Terisi' : 'Dipesan';
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => $selectedTable
+                            ? "Meja {$selectedTable->table_number} sedang berstatus {$statusLabel} dan tidak dapat dipilih untuk pesanan baru."
+                            : 'Meja tidak ditemukan.',
+                    ], 422);
+                }
+            }
+
+            $requestedQtyByMenu = [];
+            foreach ($validated['items'] as $itemData) {
+                $menuId = (int) $itemData['menu_id'];
+                $requestedQtyByMenu[$menuId] = ($requestedQtyByMenu[$menuId] ?? 0) + (int) $itemData['quantity'];
+            }
+
+            $menuIds = array_keys($requestedQtyByMenu);
+            sort($menuIds);
+            $lockedMenus = Menu::whereIn('id', $menuIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            foreach ($requestedQtyByMenu as $menuId => $requestedQty) {
+                $menu = $lockedMenus->get($menuId);
+                if (! $menu || ! $menu->is_available || $menu->stock <= 0) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => $menu
+                            ? "Maaf, stok {$menu->name} sudah habis dan tidak dapat dipilih."
+                            : 'Menu tidak ditemukan.',
+                    ], 422);
+                }
+
+                if ($menu->stock < $requestedQty) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Stok {$menu->name} tidak mencukupi (tersisa {$menu->stock}, diminta {$requestedQty}).",
+                    ], 422);
+                }
+            }
+
             $subtotal = 0.00;
             $itemsToProcess = [];
 
             // Calculate exact subtotal server-side to prevent tampering
             foreach ($validated['items'] as $itemData) {
-                $menu = Menu::findOrFail($itemData['menu_id']);
+                $menu = $lockedMenus->get((int) $itemData['menu_id']);
                 $unitPrice = (float) $menu->price;
                 $variantsTotal = 0.00;
 
@@ -92,11 +148,14 @@ class PosController extends Controller
 
             $paymentStatus = $validated['payment_status'] ?? 'paid';
 
+            $customerName = isset($validated['customer_name']) ? trim($validated['customer_name']) : '';
+
             // Create Order
             $order = Order::create([
                 'order_number' => Order::generateOrderNumber(),
                 'user_id' => $userId,
                 'cafe_table_id' => $validated['order_type'] === 'dine_in' ? $validated['cafe_table_id'] : null,
+                'customer_name' => $customerName !== '' ? $customerName : null,
                 'voucher_id' => null,
                 'order_type' => $validated['order_type'],
                 'subtotal' => $subtotal,
@@ -129,12 +188,23 @@ class PosController extends Controller
                 }
             }
 
-            // Update table status if dine_in
-            if ($validated['order_type'] === 'dine_in' && ! empty($validated['cafe_table_id'])) {
-                $table = CafeTable::find($validated['cafe_table_id']);
-                if ($table) {
-                    $table->update(['status' => 'occupied']);
+            // Kurangi stok setiap menu yang terjual secara aman dalam transaksi
+            $updatedMenus = [];
+            foreach ($requestedQtyByMenu as $menuId => $qtySold) {
+                $menu = $lockedMenus->get($menuId);
+                if ($menu) {
+                    $menu->deductStock($qtySold);
+                    $updatedMenus[] = [
+                        'id' => $menu->id,
+                        'stock' => $menu->stock,
+                        'is_available' => $menu->is_available,
+                    ];
                 }
+            }
+
+            // Update table status if dine_in
+            if ($selectedTable) {
+                $selectedTable->update(['status' => 'occupied']);
             }
 
             DB::commit();
@@ -148,10 +218,12 @@ class PosController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Transaksi berhasil diproses!',
+                'updated_menus' => $updatedMenus,
                 'receipt' => [
                     'order_number' => $order->order_number,
                     'date' => $order->created_at->format('d/m/Y H:i'),
                     'cashier' => $order->user ? $order->user->name : 'Kasir',
+                    'customer_name' => $order->customer_name ?: 'Pelanggan Umum',
                     'order_type' => $order->order_type === 'dine_in' ? 'Dine In' : 'Take Away',
                     'table_number' => $order->cafeTable ? $order->cafeTable->table_number : '-',
                     'subtotal' => $order->subtotal,

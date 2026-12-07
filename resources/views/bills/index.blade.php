@@ -145,7 +145,7 @@
 
                             {{-- Pelanggan --}}
                             <td class="px-5 py-4">
-                                <span class="text-xs text-[#3D231D]">—</span>
+                                <span class="text-xs text-[#3D231D]">{{ $order->customer_name ?: '—' }}</span>
                             </td>
 
                             {{-- Item --}}
@@ -250,29 +250,29 @@
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
-        <div id="printable-bill-receipt" class="flex-1 overflow-y-auto bg-[#FAF6F0]/40 p-4 rounded-xl border border-[#EADBCE] font-mono text-[11px] text-[#3D231D] space-y-3">
-            <div class="text-center border-b border-dashed border-[#8A7A75]/40 pb-3">
-                <h4 class="font-extrabold text-sm">{{ $storeSettings['store_name'] ?? "d'nale caffe" }}</h4>
-                <p class="text-[10px] text-[#8A7A75]">{{ $storeSettings['store_tagline'] ?? 'Artisan Coffee & Good Vibes' }}</p>
-                <p class="text-[10px] text-[#8A7A75]">{{ $storeSettings['store_address'] ?? 'Jl. Boulevard Kopi No. 8' }}</p>
+        <div id="printable-bill-receipt" class="flex-1 overflow-y-auto w-full max-w-[320px] mx-auto bg-white p-3.5 rounded-xl border border-[#EADBCE] font-mono text-[11px] leading-snug text-[#111]">
+            <div class="text-center border-b border-dashed border-[#8A7A75] pb-2">
+                <h4 class="font-extrabold text-sm uppercase tracking-wider text-[#111]">{{ $storeSettings['store_name'] ?? "d'nale caffe" }}</h4>
+                <p class="text-[10px] text-[#555]">{{ $storeSettings['store_tagline'] ?? 'Artisan Coffee & Good Vibes' }}</p>
+                <p class="text-[10px] text-[#555]">{{ $storeSettings['store_address'] ?? 'Jl. Boulevard Kopi No. 8' }}</p>
             </div>
-            <div class="border-b border-dashed border-[#8A7A75]/40 pb-2 space-y-0.5 text-[10px] text-[#8A7A75]">
-                <div class="flex justify-between"><span>No. Order:</span><strong id="rcp-bill-no" class="text-[#3D231D]">-</strong></div>
-                <div class="flex justify-between"><span>Tanggal:</span><span id="rcp-bill-date" class="text-[#3D231D]">-</span></div>
-                <div class="flex justify-between"><span>Kasir:</span><span id="rcp-bill-cashier" class="text-[#3D231D]">-</span></div>
-                <div class="flex justify-between"><span>Tipe / Meja:</span><span id="rcp-bill-table" class="text-[#3D231D]">-</span></div>
+            <div class="py-2 border-b border-dashed border-[#8A7A75] space-y-0.5 text-[10px] text-[#555]">
+                <div class="flex justify-between items-baseline gap-3"><span>No. Order</span><strong id="rcp-bill-no" class="text-[#111] text-right">-</strong></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Waktu</span><span id="rcp-bill-date" class="text-[#111] text-right">-</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Kasir</span><span id="rcp-bill-cashier" class="text-[#111] text-right">-</span></div>
+                <div class="flex justify-between items-baseline gap-3"><span>Tipe / Meja</span><span id="rcp-bill-table" class="text-[#111] font-bold text-right">-</span></div>
             </div>
-            <div id="rcp-bill-items" class="space-y-1.5 border-b border-dashed border-[#8A7A75]/40 pb-2"></div>
-            <div class="space-y-1 text-[11px]">
-                <div class="flex justify-between"><span>Subtotal:</span><span id="rcp-bill-subtotal" class="font-bold">Rp 0</span></div>
-                <div id="rcp-bill-discount-row" class="flex justify-between text-rose-600 hidden"><span>Diskon:</span><span id="rcp-bill-discount">- Rp 0</span></div>
-                <div class="flex justify-between text-xs font-black pt-1 border-t border-dashed border-[#8A7A75]/40">
-                    <span>TOTAL:</span><span id="rcp-bill-total">Rp 0</span>
+            <div id="rcp-bill-items" class="py-2 space-y-1 border-b border-dashed border-[#8A7A75] text-[11px]"></div>
+            <div class="py-2 space-y-1 border-b border-dashed border-[#8A7A75] text-[10px]">
+                <div class="flex justify-between items-baseline gap-3"><span>Subtotal</span><span id="rcp-bill-subtotal" class="font-bold text-right tabular-nums">Rp 0</span></div>
+                <div id="rcp-bill-discount-row" class="flex justify-between items-baseline gap-3 text-rose-600 hidden"><span>Diskon</span><span id="rcp-bill-discount" class="text-right tabular-nums">- Rp 0</span></div>
+                <div class="receipt-total-row flex justify-between items-baseline gap-3 text-xs font-extrabold pt-1.5 mt-1 border-t border-dashed border-[#8A7A75]">
+                    <span>TOTAL</span><span id="rcp-bill-total" class="text-right tabular-nums">Rp 0</span>
                 </div>
-                <div class="flex justify-between text-[10px] text-[#8A7A75] pt-1"><span>Pembayaran:</span><span id="rcp-bill-method" class="font-bold text-[#3D231D]">—</span></div>
+                <div class="flex justify-between items-baseline gap-3 text-[10px] text-[#555] pt-0.5"><span>Metode</span><span id="rcp-bill-method" class="font-bold text-[#111] text-right">—</span></div>
             </div>
-            <div class="text-center pt-2 text-[10px] text-[#8A7A75] italic">
-                <p>{{ $storeSettings['receipt_footer'] ?? 'Terima kasih atas kunjungan Anda!' }}</p>
+            <div class="receipt-footer text-center pt-2 text-[10px] text-[#555]">
+                <p class="font-semibold text-[#111]">{{ $storeSettings['receipt_footer'] ?? 'Terima kasih atas kunjungan Anda!' }}</p>
             </div>
         </div>
         <div class="mt-4 pt-3 border-t border-[#EADBCE] flex items-center gap-2">
@@ -390,8 +390,8 @@
         order.items.forEach(it => {
             const vText = it.variants.length > 0 ? ` (${it.variants.join(', ')})` : '';
             const row = document.createElement('div');
-            row.className = 'flex justify-between';
-            row.innerHTML = `<span class="max-w-[200px] truncate">${it.quantity}x ${it.name}${vText}</span><span>${it.subtotal}</span>`;
+            row.className = 'flex justify-between items-start gap-2';
+            row.innerHTML = `<span class="flex-1 text-left">${it.quantity}x ${it.name}${vText}</span><span class="shrink-0 text-right font-semibold tabular-nums">${it.subtotal}</span>`;
             itemsEl.appendChild(row);
         });
 
@@ -413,26 +413,7 @@
     }
 
     function printBillReceipt() {
-        const receiptEl = document.getElementById('printable-bill-receipt');
-        if (!receiptEl) return;
-        const w = window.open('', '_blank', 'width=380,height=600');
-        if (!w) {
-            window.print();
-            return;
-        }
-        const doc = w.document;
-        doc.title = 'Struk d\'nale caffe';
-        const style = doc.createElement('style');
-        style.textContent = 'body{font-family:monospace;font-size:12px;margin:10px;color:#111}.text-center{text-align:center}.flex{display:flex;justify-content:space-between;margin-bottom:3px}.font-bold,.font-extrabold,.font-black{font-weight:bold}.border-b{border-bottom:1px dashed #aaa;padding-bottom:5px;margin-bottom:5px}.hidden{display:none}.italic{font-style:italic}';
-        doc.head.appendChild(style);
-        const container = doc.createElement('div');
-        container.innerHTML = receiptEl.innerHTML;
-        doc.body.appendChild(container);
-        w.focus();
-        setTimeout(function() {
-            w.print();
-            w.close();
-        }, 350);
+        openMonochromeReceiptPrintWindow('printable-bill-receipt', "Struk d'nale caffe");
     }
 </script>
 @endpush

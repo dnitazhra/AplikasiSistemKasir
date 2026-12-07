@@ -41,14 +41,18 @@ class DashboardController extends Controller
             ->where('payment_status', 'paid')
             ->count();
 
-        // 2. TRANSAKSI HARI INI (Total, Dine In, Take Away)
-        $totalTransaksi = (clone $todayOrdersQuery)->count();
+        // 2. TRANSAKSI HARI INI (Total, Dine In, Take Away - kecualikan dibatalkan)
+        $activeTodayOrdersQuery = (clone $todayOrdersQuery)
+            ->where('payment_status', '!=', 'cancelled')
+            ->where('kitchen_status', '!=', 'cancelled');
 
-        $totalDineIn = (clone $todayOrdersQuery)
+        $totalTransaksi = (clone $activeTodayOrdersQuery)->count();
+
+        $totalDineIn = (clone $activeTodayOrdersQuery)
             ->where('order_type', 'dine_in')
             ->count();
 
-        $totalTakeAway = (clone $todayOrdersQuery)
+        $totalTakeAway = (clone $activeTodayOrdersQuery)
             ->where('order_type', 'take_away')
             ->count();
 
@@ -81,12 +85,15 @@ class DashboardController extends Controller
         $mejaDipesan = CafeTable::where('status', 'reserved')->count();
         $cafeTables = CafeTable::orderBy('table_number')->get();
 
-        // 5. MENU TERLARIS
+        // 5. MENU TERLARIS (hanya dari transaksi lunas)
         $menuTerlaris = OrderDetail::select(
             'menu_id',
             DB::raw('SUM(quantity) as total_sold'),
             DB::raw('SUM(subtotal) as total_revenue')
         )
+            ->whereHas('order', function ($query) {
+                $query->where('payment_status', 'paid');
+            })
             ->with('menu.category')
             ->groupBy('menu_id')
             ->orderByDesc('total_sold')

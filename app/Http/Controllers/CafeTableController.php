@@ -63,7 +63,6 @@ class CafeTableController extends Controller
             'table_number' => ['required', 'string', 'max:50', 'unique:cafe_tables,table_number,'.$table->id],
             'capacity' => ['required', 'integer', 'min:1', 'max:50'],
             'area' => ['required', 'in:INDOOR,OUTDOOR'],
-            'status' => ['required', 'in:available,occupied,reserved'],
         ]);
 
         $validated['area'] = strtoupper(trim($validated['area']));
@@ -82,6 +81,13 @@ class CafeTableController extends Controller
 
     public function updateStatus(Request $request, CafeTable $table): JsonResponse
     {
+        if (! $request->user()?->isCashier()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya Kasir yang dapat mengubah status meja.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'status' => ['required', 'in:available,occupied,reserved'],
         ]);

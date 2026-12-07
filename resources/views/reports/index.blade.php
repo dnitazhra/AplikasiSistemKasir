@@ -5,17 +5,17 @@
 @section('page_subtitle', 'Analitik Pendapatan, Transaksi, dan Kinerja Penjualan Kafe')
 
 @section('header_actions')
-    <div class="flex items-center gap-2">
-        <a href="{{ route('reports.index', array_merge(request()->query(), ['print' => 1])) }}" target="_blank"
-           class="inline-flex items-center gap-2 bg-[#3D231D] hover:bg-[#2A1713] text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-95">
-            <i class="fa-solid fa-print"></i>
-            <span>Cetak Laporan</span>
+    <div class="flex items-center gap-2 flex-wrap">
+        <a href="{{ route('reports.export', request()->except(['page', 'print'])) }}"
+           class="inline-flex items-center gap-2 bg-[#D9A05B] hover:bg-[#C88A42] text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-95">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Export Excel</span>
         </a>
     </div>
 @endsection
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6 pt-1 pb-6">
 
     {{-- ─────────────────────────────────────────────── --}}
     {{-- FILTER WAKTU & PARAMETER                        --}}
@@ -109,42 +109,98 @@
     {{-- ─────────────────────────────────────────────── --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {{-- 1. Total Pendapatan --}}
-        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-dnale flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wider">Total Omzet</p>
-                <h3 class="text-xl font-extrabold text-[#3D231D] mt-1">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</h3>
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-dnale flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wide leading-snug">Total Omzet</p>
+                <h3 class="text-xl font-extrabold text-[#3D231D] mt-1 tracking-tight">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</h3>
                 <p class="text-[10px] text-emerald-600 font-semibold mt-1">
                     <i class="fa-solid fa-circle-check mr-0.5"></i> Transaksi Lunas
                 </p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#C88A42] to-[#D9A05B] text-white flex items-center justify-center text-xl shadow-md">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#C88A42] to-[#D9A05B] text-white flex items-center justify-center text-xl shadow-md shrink-0">
                 <i class="fa-solid fa-money-bill-wave"></i>
             </div>
         </div>
 
         {{-- 2. Total Transaksi --}}
-        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-dnale flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wider">Total Transaksi</p>
-                <h3 class="text-xl font-extrabold text-[#3D231D] mt-1">{{ number_format($totalPaidOrders) }} <span class="text-xs font-normal text-[#8A7A75]">struk</span></h3>
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-dnale flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wide leading-snug">Total Transaksi</p>
+                <h3 class="text-xl font-extrabold text-[#3D231D] mt-1 tracking-tight">{{ number_format($totalPaidOrders) }} <span class="text-xs font-normal text-[#8A7A75]">struk</span></h3>
                 <p class="text-[10px] text-[#C88A42] font-semibold mt-1">
                     <i class="fa-solid fa-receipt mr-0.5"></i> Pesanan Berhasil
                 </p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#FDF6ED] border border-[#EADBCE] text-[#C88A42] flex items-center justify-center text-xl">
+            <div class="w-12 h-12 rounded-2xl bg-[#FDF6ED] border border-[#EADBCE] text-[#C88A42] flex items-center justify-center text-xl shrink-0">
                 <i class="fa-solid fa-cart-shopping"></i>
             </div>
         </div>
 
         {{-- 3. Rata-rata Transaksi (AOV) --}}
-        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-dnale flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wider">Rata-rata Transaksi</p>
-                <h3 class="text-xl font-extrabold text-[#3D231D] mt-1">Rp {{ number_format($averageOrderValue, 0, ',', '.') }}</h3>
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-dnale flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wide leading-snug">Rata-rata Transaksi</p>
+                <h3 class="text-xl font-extrabold text-[#3D231D] mt-1 tracking-tight">Rp {{ number_format($averageOrderValue, 0, ',', '.') }}</h3>
                 <p class="text-[10px] text-[#8A7A75] font-semibold mt-1">Per Struk Penjualan</p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-xl">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-xl shrink-0">
                 <i class="fa-solid fa-scale-balanced"></i>
+            </div>
+        </div>
+    </div>
+
+    {{-- ─────────────────────────────────────────────── --}}
+    {{-- PEMASUKAN KOTOR, BERSIH & PESANAN DIBATALKAN    --}}
+    {{-- ─────────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {{-- 1. Pemasukan Kotor --}}
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-dnale flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wide leading-snug">Pemasukan Kotor</p>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Gross</span>
+                </div>
+                <h3 class="text-xl font-extrabold text-[#3D231D] mt-1 tracking-tight">Rp {{ number_format($grossRevenue, 0, ',', '.') }}</h3>
+                <p class="text-[11px] text-[#8A7A75] font-medium mt-1 leading-snug">
+                    Total nilai seluruh transaksi sebelum pembatalan
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-sack-dollar"></i>
+            </div>
+        </div>
+
+        {{-- 2. Pemasukan Bersih --}}
+        <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-dnale flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-wide leading-snug">Pemasukan Bersih</p>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Net</span>
+                </div>
+                <h3 class="text-xl font-extrabold text-[#3D231D] mt-1 tracking-tight">Rp {{ number_format($netRevenue, 0, ',', '.') }}</h3>
+                <p class="text-[11px] text-emerald-700 font-medium mt-1 leading-snug">
+                    Omzet transaksi lunas setelah dikurangi pembatalan
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+        </div>
+
+        {{-- 3. Pesanan Dibatalkan --}}
+        <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-dnale flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <p class="text-[11px] font-bold text-rose-700 uppercase tracking-wide leading-snug">Pesanan Dibatalkan</p>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">{{ number_format($cancelledOrdersCount) }}x</span>
+                </div>
+                <h3 class="text-xl font-extrabold text-rose-700 mt-1 tracking-tight">Rp {{ number_format($cancelledRevenue, 0, ',', '.') }}</h3>
+                <p class="text-[11px] text-rose-600 font-medium mt-1 leading-snug">
+                    Tidak dihitung ke Pemasukan Bersih maupun omzet lunas
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center text-xl shrink-0">
+                <i class="fa-solid fa-ban"></i>
             </div>
         </div>
     </div>
@@ -329,7 +385,7 @@
                             <td class="py-3.5 px-4 text-center">
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase
                                     {{ $ord->payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : ($ord->payment_status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
-                                    {{ $ord->payment_status === 'paid' ? 'Lunas' : $ord->payment_status }}
+                                    {{ $ord->payment_status === 'paid' ? 'Lunas' : ($ord->payment_status === 'cancelled' ? 'Dibatalkan' : ($ord->payment_status === 'pending' ? 'Belum Lunas' : $ord->payment_status)) }}
                                 </span>
                             </td>
                         </tr>

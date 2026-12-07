@@ -4,11 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Menu;
-use App\Models\MenuVariant;
-use App\Models\MenuVariantOption;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -20,7 +19,7 @@ class MenuController extends Controller
         $categoryId = $request->query('category_id', '');
         $available = $request->query('available', '');
 
-        $query = Menu::with(['category', 'variants']);
+        $query = Menu::with('category');
 
         if ($search !== '') {
             $query->where('name', 'like', "%{$search}%");
@@ -54,13 +53,9 @@ class MenuController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['nullable', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,jpe,webp,svg', 'max:2048'],
             'is_available' => ['nullable', 'boolean'],
-            'variants' => ['nullable', 'array'],
-            'variants.*.name' => ['required', 'string'],
-            'variants.*.options' => ['required', 'array'],
-            'variants.*.options.*.name' => ['required', 'string'],
-            'variants.*.options.*.additional_price' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $imagePath = null;
@@ -75,39 +70,20 @@ class MenuController extends Controller
             $imagePath = 'uploads/menus/'.$fileName;
         }
 
-        $menu = Menu::create([
+        $requestedAvailable = $request->boolean('is_available', true);
+        $stock = $request->filled('stock')
+            ? (int) $validated['stock']
+            : ($requestedAvailable ? 10 : 0);
+
+        Menu::create([
             'category_id' => $validated['category_id'],
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'price' => $validated['price'],
+            'stock' => $stock,
             'image' => $imagePath,
-            'is_available' => $request->boolean('is_available', true),
+            'is_available' => $stock > 0 && $requestedAvailable,
         ]);
-
-        if (! empty($validated['variants'])) {
-            foreach ($validated['variants'] as $v) {
-                if (empty($v['name'])) {
-                    continue;
-                }
-                $variant = MenuVariant::create([
-                    'menu_id' => $menu->id,
-                    'name' => $v['name'],
-                ]);
-
-                if (! empty($v['options'])) {
-                    foreach ($v['options'] as $opt) {
-                        if (empty($opt['name'])) {
-                            continue;
-                        }
-                        MenuVariantOption::create([
-                            'menu_variant_id' => $variant->id,
-                            'name' => $opt['name'],
-                            'additional_price' => (float) ($opt['additional_price'] ?? 0),
-                        ]);
-                    }
-                }
-            }
-        }
 
         return redirect()->route('menus.index')->with('success', 'Menu berhasil ditambahkan!');
     }
@@ -115,7 +91,6 @@ class MenuController extends Controller
     public function edit(Menu $menu): View
     {
         $categories = Category::orderBy('name')->get();
-        $menu->load('variants.options');
 
         return view('menus.edit', compact('menu', 'categories'));
     }
@@ -127,13 +102,9 @@ class MenuController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['nullable', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,jpe,webp,svg', 'max:2048'],
             'is_available' => ['nullable', 'boolean'],
-            'variants' => ['nullable', 'array'],
-            'variants.*.name' => ['required', 'string'],
-            'variants.*.options' => ['required', 'array'],
-            'variants.*.options.*.name' => ['required', 'string'],
-            'variants.*.options.*.additional_price' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $imagePath = $menu->image;
@@ -148,43 +119,26 @@ class MenuController extends Controller
             $imagePath = 'uploads/menus/'.$fileName;
         }
 
+        $newStock = $request->filled('stock') ? (int) $validated['stock'] : $menu->stock;
+        $requestedAvailable = $request->boolean('is_available');
+
+        if ($newStock <= 0) {
+            $isAvailable = false;
+        } elseif ($menu->stock <= 0 && $newStock > 0) {
+            $isAvailable = true;
+        } else {
+            $isAvailable = $requestedAvailable;
+        }
+
         $menu->update([
             'category_id' => $validated['category_id'],
             'name' => $validated['name'],
             'description' => $validated['description'] ?? null,
             'price' => $validated['price'],
+            'stock' => $newStock,
             'image' => $imagePath,
-            'is_available' => $request->boolean('is_available'),
+            'is_available' => $isAvailable,
         ]);
-
-        // Sync variants
-        if ($request->has('variants')) {
-            $menu->variants()->delete();
-            if (! empty($validated['variants'])) {
-                foreach ($validated['variants'] as $v) {
-                    if (empty($v['name'])) {
-                        continue;
-                    }
-                    $variant = MenuVariant::create([
-                        'menu_id' => $menu->id,
-                        'name' => $v['name'],
-                    ]);
-
-                    if (! empty($v['options'])) {
-                        foreach ($v['options'] as $opt) {
-                            if (empty($opt['name'])) {
-                                continue;
-                            }
-                            MenuVariantOption::create([
-                                'menu_variant_id' => $variant->id,
-                                'name' => $opt['name'],
-                                'additional_price' => (float) ($opt['additional_price'] ?? 0),
-                            ]);
-                        }
-                    }
-                }
-            }
-        }
 
         return redirect()->route('menus.index')->with('success', 'Data menu berhasil diperbarui!');
     }
@@ -196,14 +150,96 @@ class MenuController extends Controller
         return redirect()->route('menus.index')->with('success', 'Menu berhasil dihapus!');
     }
 
-    public function toggleAvailability(Menu $menu): JsonResponse
+    public function toggleAvailability(Request $request, Menu $menu): JsonResponse
     {
+        if (! in_array($request->user()?->role, ['admin', 'barista'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya Admin dan Barista yang dapat mengubah status ketersediaan menu.',
+            ], 403);
+        }
+
+        if (! $menu->is_available && $menu->stock <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => "Stok {$menu->name} saat ini 0 (Habis). Tambah stok terlebih dahulu agar produk tersedia.",
+            ], 422);
+        }
+
         $menu->update(['is_available' => ! $menu->is_available]);
 
         return response()->json([
             'success' => true,
             'is_available' => $menu->is_available,
+            'stock' => $menu->stock,
             'message' => $menu->is_available ? 'Menu diaktifkan (Tersedia)' : 'Menu ditandai Habis',
+        ]);
+    }
+
+    /**
+     * Kelola stok produk (tambah, kurangi, atau atur jumlah stok) untuk Admin dan Barista.
+     */
+    public function updateStock(Request $request, Menu $menu): JsonResponse
+    {
+        if (! in_array($request->user()?->role, ['admin', 'barista'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak. Hanya Admin dan Barista yang dapat mengelola stok.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'action' => ['required', 'in:add,subtract,set'],
+            'amount' => ['required', 'integer', 'min:0', 'max:100000'],
+        ]);
+
+        $action = $validated['action'];
+        $amount = (int) $validated['amount'];
+
+        if (in_array($action, ['add', 'subtract'], true) && $amount < 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Jumlah perubahan stok minimal 1.',
+            ], 422);
+        }
+
+        $result = DB::transaction(function () use ($menu, $action, $amount) {
+            $lockedMenu = Menu::lockForUpdate()->findOrFail($menu->id);
+
+            if ($action === 'subtract' && $amount > $lockedMenu->stock) {
+                return [
+                    'error' => "Pengurangan ({$amount}) melebihi sisa stok saat ini ({$lockedMenu->stock}).",
+                ];
+            }
+
+            $newStock = match ($action) {
+                'add' => $lockedMenu->stock + $amount,
+                'subtract' => $lockedMenu->stock - $amount,
+                'set' => $amount,
+            };
+
+            $lockedMenu->adjustStock($newStock);
+
+            return [
+                'menu' => $lockedMenu->fresh(),
+            ];
+        });
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], 422);
+        }
+
+        /** @var Menu $updatedMenu */
+        $updatedMenu = $result['menu'];
+
+        return response()->json([
+            'success' => true,
+            'stock' => $updatedMenu->stock,
+            'is_available' => $updatedMenu->is_available,
+            'message' => "Stok {$updatedMenu->name} berhasil diperbarui menjadi {$updatedMenu->stock}.",
         ]);
     }
 }

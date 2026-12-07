@@ -16,7 +16,9 @@ class ActiveBillsController extends Controller
         $statusFilter = $request->query('status', 'all');
 
         $query = Order::with(['user', 'cafeTable', 'voucher', 'orderDetails.menu', 'orderDetails.variants'])
-            ->whereDate('created_at', today());
+            ->whereDate('created_at', today())
+            ->where('kitchen_status', '!=', 'cancelled')
+            ->where('payment_status', '!=', 'cancelled');
 
         if ($statusFilter === 'unpaid') {
             $query->where('payment_status', 'pending');
@@ -33,12 +35,17 @@ class ActiveBillsController extends Controller
             ->get();
         $tables = CafeTable::with(['orders' => function ($q) {
             $q->whereDate('created_at', today())
+                ->where('kitchen_status', '!=', 'cancelled')
+                ->where('payment_status', '!=', 'cancelled')
                 ->orderBy('created_at', 'asc')
                 ->orderBy('order_number', 'asc');
         }])->get();
 
         $stats = [
-            'total_active' => Order::whereDate('created_at', today())->count(),
+            'total_active' => Order::whereDate('created_at', today())
+                ->where('kitchen_status', '!=', 'cancelled')
+                ->where('payment_status', '!=', 'cancelled')
+                ->count(),
             'pending_payment' => Order::whereDate('created_at', today())->where('payment_status', 'pending')->count(),
             'in_kitchen' => Order::whereDate('created_at', today())->whereIn('kitchen_status', ['pending', 'cooking', 'ready'])->count(),
             'served_today' => Order::whereDate('created_at', today())->where('kitchen_status', 'served')->count(),

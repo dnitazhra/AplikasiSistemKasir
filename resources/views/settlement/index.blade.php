@@ -15,30 +15,32 @@
 @section('page_subtitle', 'Rekapitulasi setoran kasir dan rincian penjualan')
 
 @section('header_actions')
-    <div class="flex items-center gap-2.5">
-        {{-- Tombol Cetak Bukti Settlement --}}
-        <button type="button" onclick="window.print()"
-                class="inline-flex items-center gap-2 bg-[#3D231D] hover:bg-[#2A1713] text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-95 cursor-pointer">
-            <i class="fa-solid fa-print"></i>
-            <span>Cetak Bukti Settlement</span>
-        </button>
-
-        {{-- Tombol Ke Laporan Penjualan --}}
-        <a href="{{ route('reports.index') }}"
-           class="inline-flex items-center gap-2 bg-white hover:bg-[#FAF6F0] text-[#3D231D] border border-[#EADBCE] hover:border-[#D9A05B] px-4 py-2 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-95">
-            <i class="fa-solid fa-chart-line text-[#C88A42]"></i>
-            <span>Ke Laporan Penjualan</span>
+    <div class="flex items-center gap-2.5 flex-wrap">
+        {{-- Tombol Export Excel --}}
+        <a href="{{ route('settlement.export') }}"
+           class="inline-flex items-center gap-2 bg-[#D9A05B] hover:bg-[#C88A42] text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-95">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Export Excel</span>
         </a>
+
+        @if(auth()->user()?->role === 'admin')
+            {{-- Tombol Ke Laporan Penjualan --}}
+            <a href="{{ route('reports.index') }}"
+               class="inline-flex items-center gap-2 bg-white hover:bg-[#FAF6F0] text-[#3D231D] border border-[#EADBCE] hover:border-[#D9A05B] px-4 py-2 rounded-xl text-xs font-semibold shadow-xs transition-all active:scale-95">
+                <i class="fa-solid fa-chart-line text-[#C88A42]"></i>
+                <span>Ke Laporan Penjualan</span>
+            </a>
+        @endif
     </div>
 @endsection
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6 pt-1 pb-6">
 
     {{-- ─────────────────────────────────────────────── --}}
     {{-- 1. INFORMASI KASIR & TOKO (KARTU GELAP)         --}}
     {{-- ─────────────────────────────────────────────── --}}
-    <div class="bg-gradient-to-r from-[#2A1713] via-[#3D231D] to-[#4A2E2B] rounded-2xl p-6 text-white border border-[#5A3834] shadow-xl relative overflow-hidden">
+    <div class="bg-gradient-to-r from-[#2A1713] via-[#3D231D] to-[#4A2E2B] rounded-2xl p-5 sm:p-6 text-white border border-[#5A3834] shadow-xl relative overflow-hidden">
         {{-- Background icon watermark --}}
         <div class="absolute -right-6 -bottom-6 text-white/[0.04] text-9xl pointer-events-none select-none">
             <i class="fa-solid fa-receipt"></i>
@@ -96,60 +98,99 @@
     {{-- ─────────────────────────────────────────────── --}}
     {{-- 2. KARTU STATISTIK UTAMA (RINGKASAN)            --}}
     {{-- ─────────────────────────────────────────────── --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {{-- Total Omset Lunas --}}
-        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wider">Total Omset Lunas</p>
-                <h3 class="text-2xl font-extrabold text-[#3D231D] mt-1">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</h3>
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wide leading-snug">Total Omset Lunas</p>
+                <h3 class="text-xl xl:text-2xl font-extrabold text-[#3D231D] mt-1 tracking-tight">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</h3>
                 <p class="text-[11px] text-emerald-600 font-semibold mt-1">
                     <i class="fa-solid fa-circle-check mr-0.5"></i> Uang masuk hari ini
                 </p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#C88A42] to-[#D9A05B] text-white flex items-center justify-center text-xl shadow-md">
+            <div class="w-11 h-11 xl:w-12 xl:h-12 rounded-2xl bg-gradient-to-tr from-[#C88A42] to-[#D9A05B] text-white flex items-center justify-center text-lg xl:text-xl shadow-md shrink-0">
                 <i class="fa-solid fa-money-bill-wave"></i>
             </div>
         </div>
 
         {{-- Total Transaksi --}}
-        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wider">Total Transaksi</p>
-                <h3 class="text-2xl font-extrabold text-[#3D231D] mt-1">{{ number_format($totalPaidOrders) }}</h3>
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wide leading-snug">Total Transaksi</p>
+                <h3 class="text-xl xl:text-2xl font-extrabold text-[#3D231D] mt-1 tracking-tight">{{ number_format($totalPaidOrders) }}</h3>
                 <p class="text-[11px] text-[#C88A42] font-semibold mt-1">
                     <i class="fa-solid fa-receipt mr-0.5"></i> Struk berhasil dibayar
                 </p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-[#FDF6ED] border border-[#EADBCE] text-[#C88A42] flex items-center justify-center text-xl shadow-2xs">
+            <div class="w-11 h-11 xl:w-12 xl:h-12 rounded-2xl bg-[#FDF6ED] border border-[#EADBCE] text-[#C88A42] flex items-center justify-center text-lg xl:text-xl shadow-2xs shrink-0">
                 <i class="fa-solid fa-cart-shopping"></i>
             </div>
         </div>
 
         {{-- Produk Terjual --}}
-        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wider">Produk Terjual</p>
-                <h3 class="text-2xl font-extrabold text-[#3D231D] mt-1">{{ number_format($totalItemsSold) }}</h3>
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wide leading-snug">Produk Terjual</p>
+                <h3 class="text-xl xl:text-2xl font-extrabold text-[#3D231D] mt-1 tracking-tight">{{ number_format($totalItemsSold) }}</h3>
                 <p class="text-[11px] text-amber-700 font-semibold mt-1">
                     <i class="fa-solid fa-boxes-stacked mr-0.5"></i> Total porsi/cup menu
                 </p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-xl shadow-2xs">
+            <div class="w-11 h-11 xl:w-12 xl:h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-lg xl:text-xl shadow-2xs shrink-0">
                 <i class="fa-solid fa-utensils"></i>
             </div>
         </div>
 
         {{-- Rata-Rata Transaksi --}}
-        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between">
-            <div>
-                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wider">Rata-Rata Transaksi</p>
-                <h3 class="text-2xl font-extrabold text-[#3D231D] mt-1">Rp {{ number_format($averageOrderValue, 0, ',', '.') }}</h3>
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-3 h-full">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold text-[#8A7A75] uppercase tracking-wide leading-snug">Rata-Rata Transaksi</p>
+                <h3 class="text-xl xl:text-2xl font-extrabold text-[#3D231D] mt-1 tracking-tight">Rp {{ number_format($averageOrderValue, 0, ',', '.') }}</h3>
                 <p class="text-[11px] text-blue-600 font-semibold mt-1">
                     <i class="fa-solid fa-scale-balanced mr-0.5"></i> Per pesanan pelanggan
                 </p>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-xl shadow-2xs">
+            <div class="w-11 h-11 xl:w-12 xl:h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-lg xl:text-xl shadow-2xs shrink-0">
                 <i class="fa-solid fa-calculator"></i>
+            </div>
+        </div>
+    </div>
+
+    {{-- ─────────────────────────────────────────────── --}}
+    {{-- 2B. RINGKASAN PENDAPATAN KOTOR & BERSIH         --}}
+    {{-- ─────────────────────────────────────────────── --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {{-- Pendapatan Kotor --}}
+        <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-4">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <p class="text-xs font-bold text-[#8A7A75] uppercase tracking-wide">Pendapatan Kotor</p>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Gross</span>
+                </div>
+                <h3 class="text-2xl font-extrabold text-[#3D231D] mt-1.5 tracking-tight">Rp {{ number_format($grossRevenue, 0, ',', '.') }}</h3>
+                <p class="text-xs text-[#8A7A75] font-medium mt-1">
+                    Total nilai transaksi sebelum pembatalan
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-xl shadow-2xs shrink-0">
+                <i class="fa-solid fa-sack-dollar"></i>
+            </div>
+        </div>
+
+        {{-- Pendapatan Bersih --}}
+        <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-xs hover:shadow-md transition-all flex items-center justify-between gap-4">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <p class="text-xs font-bold text-emerald-800 uppercase tracking-wide">Pendapatan Bersih</p>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Net</span>
+                </div>
+                <h3 class="text-2xl font-extrabold text-[#3D231D] mt-1.5 tracking-tight">Rp {{ number_format($netRevenue, 0, ',', '.') }}</h3>
+                <p class="text-xs text-emerald-700 font-medium mt-1">
+                    Omzet lunas setelah dikurangi pesanan dibatalkan
+                </p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-xl shadow-2xs shrink-0">
+                <i class="fa-solid fa-wallet"></i>
             </div>
         </div>
     </div>
@@ -157,7 +198,7 @@
     {{-- ─────────────────────────────────────────────── --}}
     {{-- 3. RINCIAN PENERIMAAN BERDASARKAN METODE BAYAR  --}}
     {{-- ─────────────────────────────────────────────── --}}
-    <div class="bg-white rounded-2xl border border-[#EADBCE] p-6 shadow-xs space-y-4">
+    <div class="bg-white rounded-2xl border border-[#EADBCE] p-5 sm:p-6 shadow-xs space-y-5">
         <div>
             <h4 class="text-base font-extrabold text-[#3D231D] flex items-center gap-2">
                 <i class="fa-solid fa-cash-register text-[#C88A42]"></i>
@@ -168,90 +209,75 @@
             </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             {{-- 1. Tunai --}}
-            <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between">
+            <div class="p-5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between gap-4">
                 <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-emerald-800 flex items-center gap-1.5 uppercase tracking-wide">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs font-bold text-emerald-800 flex items-center gap-1.5 uppercase tracking-wide whitespace-nowrap">
                             <i class="fa-solid fa-money-bill-1-wave text-emerald-600"></i> Tunai
                         </span>
-                        <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                             {{ $cashCount }} Transaksi
                         </span>
                     </div>
-                    <div class="text-xl font-extrabold text-[#3D231D] mt-2.5">
+                    <div class="text-2xl font-extrabold text-[#3D231D] mt-2.5 tracking-tight">
                         Rp {{ number_format($cashTotal, 0, ',', '.') }}
                     </div>
                 </div>
-                <div class="text-[11px] text-emerald-700 font-medium mt-3 pt-2 border-t border-emerald-200/60 flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-info text-[10px]"></i>
+                <div class="text-xs text-emerald-700 font-medium pt-3 border-t border-emerald-200/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info text-[11px]"></i>
                     <span>Uang Fisik di Laci Kasir</span>
                 </div>
             </div>
 
             {{-- 2. QRIS --}}
-            <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-col justify-between">
+            <div class="p-5 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-col justify-between gap-4">
                 <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-blue-800 flex items-center gap-1.5 uppercase tracking-wide">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs font-bold text-blue-800 flex items-center gap-1.5 uppercase tracking-wide whitespace-nowrap">
                             <i class="fa-solid fa-qrcode text-blue-600"></i> QRIS
                         </span>
-                        <span class="text-[11px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                        <span class="text-[11px] font-bold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                             {{ $qrisCount }} Transaksi
                         </span>
                     </div>
-                    <div class="text-xl font-extrabold text-[#3D231D] mt-2.5">
+                    <div class="text-2xl font-extrabold text-[#3D231D] mt-2.5 tracking-tight">
                         Rp {{ number_format($qrisTotal, 0, ',', '.') }}
                     </div>
                 </div>
-                <div class="text-[11px] text-blue-700 font-medium mt-3 pt-2 border-t border-blue-200/60 flex items-center gap-1.5">
-                    <i class="fa-solid fa-building-columns text-[10px]"></i>
+                <div class="text-xs text-blue-700 font-medium pt-3 border-t border-blue-200/70 flex items-center gap-1.5">
+                    <i class="fa-solid fa-building-columns text-[11px]"></i>
                     <span>Masuk ke Rekening / E-Wallet</span>
                 </div>
             </div>
+        </div>
 
-            {{-- 3. Debit / Kredit --}}
-            <div class="p-4 rounded-xl bg-purple-50/70 border border-purple-200 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-purple-800 flex items-center gap-1.5 uppercase tracking-wide">
-                            <i class="fa-solid fa-credit-card text-purple-600"></i> Debit / Kredit
-                        </span>
-                        <span class="text-[11px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
-                            {{ $cardCount }} Transaksi
-                        </span>
-                    </div>
-                    <div class="text-xl font-extrabold text-[#3D231D] mt-2.5">
-                        Rp {{ number_format($cardTotal, 0, ',', '.') }}
-                    </div>
+        {{-- Catatan Rekonsiliasi: Ringkasan Pesanan Dibatalkan --}}
+        <div class="p-4 sm:p-5 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+            <div class="flex items-start gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-rose-100 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-ban text-sm"></i>
                 </div>
-                <div class="text-[11px] text-purple-700 font-medium mt-3 pt-2 border-t border-purple-200/60 flex items-center gap-1.5">
-                    <i class="fa-solid fa-building-columns text-[10px]"></i>
-                    <span>Masuk ke Rekening / E-Wallet</span>
+                <div class="min-w-0">
+                    <p class="text-xs font-extrabold text-[#3D231D]">
+                        Pesanan Dibatalkan: {{ number_format($cancelledCount) }} transaksi &bull; Rp {{ number_format($cancelledTotal, 0, ',', '.') }}
+                    </p>
+                    <p class="text-[11px] text-rose-700 mt-0.5 leading-relaxed">
+                        Nominal pesanan yang dibatalkan tidak dihitung ke dalam Total Omset Lunas maupun penerimaan kas di atas.
+                    </p>
                 </div>
             </div>
-
-            {{-- 4. Transfer --}}
-            <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-amber-900 flex items-center gap-1.5 uppercase tracking-wide">
-                            <i class="fa-solid fa-money-bill-transfer text-amber-700"></i> Transfer
-                        </span>
-                        <span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
-                            {{ $transferCount }} Transaksi
-                        </span>
-                    </div>
-                    <div class="text-xl font-extrabold text-[#3D231D] mt-2.5">
-                        Rp {{ number_format($transferTotal, 0, ',', '.') }}
-                    </div>
+            @if($cancelledCount > 0)
+                <div class="flex items-center gap-2.5 flex-wrap text-[11px] font-semibold shrink-0 lg:pr-1">
+                    <span class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-[#3D231D] shadow-2xs whitespace-nowrap">
+                        Tunai: {{ $cancelledCashCount }}x &bull; Rp {{ number_format($cancelledCashTotal, 0, ',', '.') }}
+                    </span>
+                    <span class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-[#3D231D] shadow-2xs whitespace-nowrap">
+                        QRIS: {{ $cancelledQrisCount }}x &bull; Rp {{ number_format($cancelledQrisTotal, 0, ',', '.') }}
+                    </span>
                 </div>
-                <div class="text-[11px] text-amber-800 font-medium mt-3 pt-2 border-t border-amber-200/60 flex items-center gap-1.5">
-                    <i class="fa-solid fa-building-columns text-[10px]"></i>
-                    <span>Masuk ke Rekening / E-Wallet</span>
-                </div>
-            </div>
+            @endif
         </div>
     </div>
 
