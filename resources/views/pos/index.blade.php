@@ -393,11 +393,19 @@
                 <span id="cash-modal-change" class="text-lg font-black text-emerald-700">Rp 0</span>
             </div>
 
-            <button type="button" onclick="submitOrder('cash')" id="btn-confirm-cash"
-                    class="w-full py-3 bg-[#3D231D] hover:bg-[#2A1713] text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-2">
-                <i class="fa-solid fa-check-circle"></i>
-                <span>Selesaikan & Cetak Struk</span>
-            </button>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="document.getElementById('modal-cash').classList.add('hidden')"
+                        class="py-3 px-3 rounded-xl border border-[#EADBCE] bg-white hover:bg-[#FAF6F0] text-[#3D231D] text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-xmark text-[#8A7A75]"></i>
+                    <span>Batal</span>
+                </button>
+
+                <button type="button" onclick="submitOrder('cash')" id="btn-confirm-cash"
+                        class="py-3 px-3 bg-[#3D231D] hover:bg-[#2A1713] text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-check-circle"></i>
+                    <span>Selesaikan & Cetak Struk</span>
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -433,9 +441,15 @@
             <p class="text-xs text-[#8A7A75]">Minta pelanggan memindai QRIS di atas melalui aplikasi e-wallet atau mobile banking.</p>
 
             <button type="button" onclick="submitOrder('qris')" id="btn-confirm-qris"
-                    class="w-full py-3 bg-gradient-to-r from-[#D9A05B] to-[#C88A42] text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-2">
+                    class="w-full py-3 bg-gradient-to-r from-[#D9A05B] to-[#C88A42] text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition-all active:scale-95">
                 <i class="fa-solid fa-circle-check"></i>
                 <span>Konfirmasi Pembayaran QRIS Lunas</span>
+            </button>
+
+            <button type="button" onclick="document.getElementById('modal-qris').classList.add('hidden')"
+                    class="w-full py-2.5 rounded-xl border border-[#EADBCE] bg-white hover:bg-[#FAF6F0] text-[#3D231D] text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95">
+                <i class="fa-solid fa-xmark text-[#8A7A75]"></i>
+                <span>Batal</span>
             </button>
         </div>
     </div>
